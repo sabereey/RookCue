@@ -29,7 +29,7 @@ or knowledge approval. Installation consent and task recording are separate scop
 
 For a multi-agent installation, inspect `rookcue.sh agents`, then execute
 `rookcue.sh install --approve-install` under the user's installation authorization.
-Optional `--agents codex,grok,claude` selects hosts explicitly. The shared installer
+Optional `--agents codex,grok,claude,antigravity` or a subset selects hosts explicitly. The shared installer
 supports macOS/Linux. `rookcue.sh connect` attaches newly detected hosts;
 `rookcue.sh agents` inspects filesystem connections without writes.
 Use `install` from a new release to upgrade runtime and shared skill together.
@@ -78,7 +78,10 @@ result. Inspect context before starting a task so recovery does not create dupli
 
 ## 5. Background Task Lifecycle
 
-When starting work, create or resume a task:
+Check authorization before creating or resuming any task under this workflow.
+For a persistent opt-in, read the [project recording guide](plugins/growth-memory/skills/growth-memory/references/background-recording.md).
+Check the project setting when local host instructions call for background
+recording. A task-only request authorizes only the selected task.
 
 ```bash
 rookcue task start \
@@ -145,7 +148,11 @@ rookcue task complete \
 
 ## 6. Review Recommendation
 
-After completing a task, recommend a review level:
+After closing an opted-in project task, use `review invite` only if an observed
+event supports a concrete, reusable lesson. See the [invitation workflow](plugins/growth-memory/skills/growth-memory/references/background-recording.md).
+Otherwise finish quietly. The invitation is for a quick review and can be claimed
+once across agents sharing the project root. A user's direct review request can
+choose depth using the existing recommendation command.
 
 ```bash
 rookcue review recommend \
@@ -423,7 +430,7 @@ After work:
 
 - Complete the task when authorized and no acceptance decision remains; otherwise
   checkpoint the pending decision and report it.
-- Recommend review level.
+- Offer one quick review only for an opted-in task with a concrete, evidenced lesson.
 - Run review only with user-facing prompts.
 - Propose knowledge only after completed review.
 - Promote knowledge only after explicit human approval.

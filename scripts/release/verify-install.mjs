@@ -43,6 +43,7 @@ async function environment(name) {
   const home = join(root, name);
   await mkdir(join(home, ".grok"), { recursive: true });
   await mkdir(join(home, ".claude"), { recursive: true });
+  await mkdir(join(home, ".gemini/antigravity"), { recursive: true });
   return { ...process.env, HOME: home, CODEX_HOME: join(home, ".codex"), CLAUDE_CONFIG_DIR: join(home, ".claude"),
     GROWTH_MEMORY_HOME: join(home, "personal"), ROOKCUE_RUNTIME_HOME: join(home, "runtime"), PATH: `${bin}:/usr/bin:/bin` };
 }
@@ -58,7 +59,8 @@ async function bytes(root) {
 try {
   const fresh = await environment("fresh");
   assert.equal(run(freshSkill, fresh, ["check"]).status, "setup-required");
-  run(freshSkill, fresh, ["install", "--approve-install", "--agents", "grok,claude"]);
+  const freshInstall = run(freshSkill, fresh, ["install", "--approve-install"]);
+  assert.equal(freshInstall.agents.find(agent => agent.id === "antigravity")?.status, "connected");
   const freshCheck = run(freshSkill, fresh, ["check"]);
   assert.equal(freshCheck.runtime.version, version);
   assert.equal(freshCheck.runtime.kind, "managed");
@@ -70,6 +72,7 @@ try {
   const codexSkill = join(upgrade.HOME, ".agents/skills/growth-memory");
   const grokSkill = join(upgrade.HOME, ".grok/skills/growth-memory");
   const claudeSkill = join(upgrade.CLAUDE_CONFIG_DIR, "skills/growth-memory");
+  const antigravitySkill = join(upgrade.HOME, ".gemini/config/skills/growth-memory");
   const sharedSkills = [codexSkill, grokSkill, claudeSkill];
   run(oldSkill, upgrade, install);
   const oldRevision = await realpath(grokSkill);
@@ -101,16 +104,17 @@ try {
     JSON.stringify({ query: "fixed query", nextStep: "Continue at cursor 123" }));
   const before = await bytes(join(project, ".growth-memory"));
   const personalBefore = await bytes(upgrade.GROWTH_MEMORY_HOME);
-  run(freshSkill, upgrade, install);
+  const upgraded = run(freshSkill, upgrade, ["install", "--approve-install"]);
+  assert.equal(upgraded.agents.find(agent => agent.id === "antigravity")?.status, "connected");
   const newRevision = await realpath(grokSkill);
   assert.notEqual(newRevision, oldRevision);
-  for (const skill of sharedSkills) {
+  for (const skill of [...sharedSkills, antigravitySkill]) {
     assert.equal(await realpath(skill), newRevision);
     assert.equal(run(skill, upgrade, ["check"]).runtime.version, version);
   }
   assert.deepEqual(await bytes(join(project, ".growth-memory")), before);
   assert.deepEqual(await bytes(upgrade.GROWTH_MEMORY_HOME), personalBefore);
-  const recovered = cli(codexSkill, ["context", "show"]);
+  const recovered = cli(antigravitySkill, ["context", "show"]);
   assert.equal(recovered.activeTask.id, task.id);
   assert.equal(recovered.latestCheckpoint.id, checkpoint.id);
   assert.equal(recovered.latestCheckpoint.snapshot.nextStep, "Continue at cursor 123");
@@ -139,7 +143,9 @@ try {
   const evidence = {
     version, previousVersion, freshInstall: "passed", upgrade: "passed",
     preservedProjectAndPersonalBytes: true, approvedLessonReadable: true,
-    retainedPreviousRuntime: true, upgradedSharedHosts: hosts.split(","), checkpointConflictRecovery: "passed",
+    retainedPreviousRuntime: true, upgradedSharedHosts: hosts.split(","),
+    antigravity: { freshAutoConnect: "passed", upgradeAutoConnect: "passed", recoveredTask: true },
+    checkpointConflictRecovery: "passed",
   };
   const output = join(repo, "release", version, "install-verification.json");
   await mkdir(dirname(output), { recursive: true });

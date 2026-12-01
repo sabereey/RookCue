@@ -6,6 +6,7 @@ import { delimiter, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
+const supportedAgents = ["codex", "grok", "claude", "antigravity"];
 
 async function stat(path) {
   try { return await lstat(path); } catch (error) {
@@ -18,6 +19,16 @@ async function onPath(name) {
   for (const directory of (process.env.PATH || "").split(delimiter)) {
     if (!isAbsolute(directory)) continue;
     try { await access(join(directory, name), constants.X_OK); return true; } catch {}
+  }
+  return false;
+}
+
+async function hasAntigravityInstallation(user) {
+  if ((await stat(join(user, ".gemini/antigravity-cli")))?.isDirectory()) return true;
+  if (process.platform !== "darwin") return false;
+
+  for (const directory of [join(user, "Applications"), "/Applications"]) {
+    if ((await stat(join(directory, "Antigravity.app/Contents/Info.plist")))?.isFile()) return true;
   }
   return false;
 }
@@ -51,6 +62,7 @@ async function inspect(runtimeHome) {
     { id: "codex", root: codexRoot, path: join(user, ".agents/skills/growth-memory"), command: "codex" },
     { id: "grok", root: join(user, ".grok"), path: join(user, ".grok/skills/growth-memory"), command: "grok" },
     { id: "claude", root: resolve(process.env.CLAUDE_CONFIG_DIR || join(user, ".claude")), command: "claude" },
+    { id: "antigravity", root: join(user, ".gemini/antigravity"), path: join(user, ".gemini/config/skills/growth-memory"), command: "agy" },
   ];
   const agents = [];
   for (const definition of definitions) {
@@ -60,7 +72,8 @@ async function inspect(runtimeHome) {
     let detected = false;
     try {
       status = await linkState(path, current);
-      detected = Boolean(await stat(definition.root)) || await onPath(definition.command) || status !== "available";
+      detected = status !== "available" || Boolean(await stat(definition.root)) || await onPath(definition.command)
+        || (definition.id === "antigravity" && await hasAntigravityInstallation(user));
       if (definition.id === "codex" && await hasCodexPlugin(codexRoot)) {
         status = status === "available" ? "plugin-managed" : "conflict";
         detail = "RookCue is enabled as a Codex plugin. Update it through Codex; disable that plugin before migrating to the shared skill.";
@@ -136,16 +149,16 @@ async function publish(runtimeHome, current) {
 export async function configureAgents(action, args, runtimeHome) {
   let selection = "auto";
   if (args.length) {
-    if (action !== "connect" || args.length !== 2 || args[0] !== "--agents") throw fail("INVALID_ARGUMENT", "Use agents or connect [--agents auto|codex,grok,claude].");
+    if (action !== "connect" || args.length !== 2 || args[0] !== "--agents") throw fail("INVALID_ARGUMENT", `Use agents or connect [--agents auto|${supportedAgents.join(",")}].`);
     selection = args[1];
   }
   const requested = selection.split(",");
-  if (selection !== "auto" && requested.some(id => !["codex", "grok", "claude"].includes(id))) throw fail("INVALID_ARGUMENT", "Supported agents: auto, or a comma-separated selection of codex,grok,claude.");
+  if (selection !== "auto" && requested.some(id => !supportedAgents.includes(id))) throw fail("INVALID_ARGUMENT", `Use auto or select from ${supportedAgents.join(",")}.`);
   if (action === "agents") return { status: "inspected", ...await inspect(runtimeHome) };
   if (process.platform === "win32") throw fail("UNSUPPORTED_PLATFORM", "Shared local skill setup currently supports macOS and Linux.");
   const initial = await inspect(runtimeHome);
   const selected = initial.agents.filter(agent => selection === "auto" ? agent.detected : requested.includes(agent.id));
-  if (!selected.length) return { status: "no-agents", agents: [], detail: "No supported local agent was detected. Select one with --agents codex,grok,claude, or rerun after installing an agent." };
+  if (!selected.length) return { status: "no-agents", agents: [], detail: `No supported local agent was detected. Select a host with --agents (${supportedAgents.join(",")}) or rerun after installing an agent.` };
   await mkdir(runtimeHome, { recursive: true });
   const lock = join(runtimeHome, "agents.lock");
   try { await mkdir(lock); } catch (error) {

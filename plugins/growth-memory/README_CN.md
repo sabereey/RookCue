@@ -9,7 +9,7 @@
 
 对本地编程 Agent 说：
 
-> 帮我从 https://github.com/sabereey/RookCue 安装 RookCue，接入这台电脑上已有的 Codex、Grok 和 Claude Code，共用个人知识库。
+> 帮我从 https://github.com/sabereey/RookCue 安装 RookCue，接入这台电脑上已有的受支持助手，共用个人知识库。
 
 Agent 可以先阅读仓库的[安装入口](../../llms.txt)。
 
@@ -20,12 +20,14 @@ Agent 会取得完整技能目录，检查本机宿主并完成一次共享安�
 bash plugins/growth-memory/skills/growth-memory/scripts/rookcue.sh install --approve-install
 ```
 
-自动检测依据是宿主的配置目录或 PATH 中的可执行文件。
-使用 `--agents codex,grok,claude` 可以明确选择宿主。
+默认安装会自动接入已检测到的助手。安装器会检查配置目录和 PATH 中的可执行文件。
+在 macOS 上，即使 Antigravity 尚未启动过，也能识别 `/Applications` 或 `~/Applications` 中的桌面版。
+使用 `--agents codex,grok,claude,antigravity` 或其中部分名称可以明确选择宿主。
 共享技能副本保存在 `~/.local/share/rookcue/skills/`，各宿主的入口链接到当前版本。
 Codex 使用 `~/.agents/skills/growth-memory`，Grok 使用
 `~/.grok/skills/growth-memory`（兼容较旧版本），Claude Code 使用
-`~/.claude/skills/growth-memory`。检测宿主配置时会读取 `CODEX_HOME`
+`~/.claude/skills/growth-memory`，Antigravity 使用 `~/.gemini/config/skills/growth-memory`。
+检测宿主配置时会读取 `CODEX_HOME`
 和 `CLAUDE_CONFIG_DIR`。各宿主应使用同一个个人知识库目录，通常为
 `~/.growth-memory`；继续同一任务时应进入同一个项目目录。
 

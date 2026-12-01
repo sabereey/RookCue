@@ -5,7 +5,7 @@ English | [简体中文](README_CN.md)
 [Website](https://rookcue.com/) · [Releases](https://github.com/sabereey/RookCue/releases) · [Changelog](CHANGELOG.md) · [Release process](docs/releasing.md)
 
 **Save your task progress in Grok and resume where you left off in Codex.**
-RookCue stores checkpoints on your computer. Codex, Grok, and Claude Code can
+RookCue stores checkpoints on your computer. Codex, Grok, Claude Code, and Antigravity can
 use the same project records and reuse lessons you approve.
 
 [![Grok saves at 10 of 30 samples. A fresh Codex session reads the same task ID and review.md, then continues at sample 11.](https://rookcue.com/rookcue-handoff.gif)](https://rookcue.com/guides/grok-to-codex/)
@@ -26,9 +26,9 @@ available for developers and scripts.
 
 Tell your agent:
 
-> Install RookCue from https://github.com/sabereey/RookCue for the Codex, Grok, and Claude Code agents already on this computer, using a shared knowledge library.
+> Install RookCue from https://github.com/sabereey/RookCue for the supported agents already on this computer, using a shared knowledge library.
 
-The shared installer detects local Codex, Grok and Claude Code hosts and connects
+The shared installer detects local Codex, Grok, Claude Code and Antigravity hosts and connects
 them to one skill copy and runtime on macOS/Linux. Updates switch the shared skill
 atomically; newly installed hosts can be connected later. Existing Codex plugins
 remain host-managed until migrated. See the [installation guide](plugins/growth-memory/README.md).

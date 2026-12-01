@@ -5,7 +5,7 @@
 [项目网站](https://rookcue.com/zh/) · [发布版本](https://github.com/sabereey/RookCue/releases) · [更新日志](CHANGELOG_CN.md) · [发布流程](docs/releasing_CN.md)
 
 **在 Grok 保存任务进度，切到 Codex 从上次停下的地方继续。**
-RookCue 将检查点保存在本机。Codex、Grok 和 Claude Code 可以接续同一项目的任务，也能共用你批准保存的经验。
+RookCue 将检查点保存在本机。Codex、Grok、Claude Code 和 Antigravity 可以接续同一项目的任务，也能共用你批准保存的经验。
 
 [![Grok 保存 10/30 的进度。新的 Codex 会话读到同一个任务 ID 和 review.md，从第 11 条继续。](https://rookcue.com/rookcue-handoff.gif)](https://rookcue.com/zh/guides/grok-to-codex/)
 
@@ -21,9 +21,9 @@ Agent 接入说明见 [`AGENT_INTEGRATION.md`（英文）](AGENT_INTEGRATION.md)
 
 告诉你的 Agent：
 
-> 帮我从 https://github.com/sabereey/RookCue 安装 RookCue，接入这台电脑上已有的 Codex、Grok 和 Claude Code，共用知识库。
+> 帮我从 https://github.com/sabereey/RookCue 安装 RookCue，接入这台电脑上已有的受支持助手，共用知识库。
 
-共享安装程序会检测本机的 Codex、Grok 和 Claude Code，在 macOS/Linux 上将它们接入同一份 skill 和运行环境。更新时会原子切换共享 skill；后续新安装的宿主也可以再接入。已有 Codex 插件在迁移前仍由宿主管理。详见[安装指南](plugins/growth-memory/README_CN.md)。
+共享安装程序会检测本机的 Codex、Grok、Claude Code 和 Antigravity，在 macOS/Linux 上将它们接入同一份 skill 和运行环境。已有 Codex 插件由宿主管理。详见[安装指南](plugins/growth-memory/README_CN.md)。
 
 ## 对话使用与 Codex 插件
 

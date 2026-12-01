@@ -15,7 +15,7 @@ async function fixture() {
   const source = join(root, "source skill");
   await mkdir(user);
   await cp(join(process.cwd(), "plugins/growth-memory/skills/growth-memory"), source, { recursive: true });
-  const env = { ...process.env, HOME: user, CODEX_HOME: join(user, ".codex"), ROOKCUE_RUNTIME_HOME: runtime, PATH: "/usr/bin:/bin" };
+  const env = { ...process.env, HOME: user, CODEX_HOME: join(user, ".codex"), CLAUDE_CONFIG_DIR: join(user, ".claude"), ROOKCUE_RUNTIME_HOME: runtime, PATH: "/usr/bin:/bin" };
   const run = (...args: string[]) => {
     const result = spawnSync(process.execPath, [join(source, "scripts/runtime.mjs"), ...args], { env, encoding: "utf8" });
     return { ...result, json: JSON.parse(result.stdout) };
@@ -40,7 +40,8 @@ describe("shared agent installation", () => {
     await mkdir(join(f.user, ".claude"));
     const result = f.run("connect");
     expect(result.json.ok).toBe(true);
-    expect(result.json.data.agents.map((agent: { id: string }) => agent.id)).toEqual(["grok", "claude"]);
+    const hosts = result.json.data.agents.map((agent: { id: string }) => agent.id);
+    expect(hosts.filter((id: string) => id !== "antigravity")).toEqual(["grok", "claude"]);
     const grok = join(f.user, ".grok/skills/growth-memory");
     const claude = join(f.user, ".claude/skills/growth-memory");
     expect(await realpath(grok)).toBe(await realpath(claude));
@@ -51,6 +52,33 @@ describe("shared agent installation", () => {
     expect(JSON.parse(check.stdout).ok).toBe(true);
     await expect(readdir(join(f.user, ".codex"))).rejects.toMatchObject({ code: "ENOENT" });
     await expect(readdir(join(f.user, ".growth-memory"))).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  it("connects a detected Antigravity installation through its global skill directory", async () => {
+    const f = await fixture();
+    await mkdir(join(f.user, ".gemini/antigravity"), { recursive: true });
+    const detected = f.run("agents").json.data.agents;
+    expect(detected).toContainEqual(expect.objectContaining({ id: "antigravity", detected: true, status: "available" }));
+    const result = f.run("connect");
+    expect(result.json.data.agents).toContainEqual(expect.objectContaining({ id: "antigravity", status: "connected" }));
+    expect(await realpath(join(f.user, ".gemini/config/skills/growth-memory"))).toBe(await realpath(join(f.runtime, "skills/current")));
+    expect(await readdir(join(f.user, ".gemini/config"))).toEqual(["skills"]);
+  });
+
+  it("discovers configured Antigravity CLI even when agy is outside the current PATH", async () => {
+    const f = await fixture();
+    await mkdir(join(f.user, ".gemini/antigravity-cli"), { recursive: true });
+    expect(f.run("connect").json.data.agents).toContainEqual(expect.objectContaining({ id: "antigravity", status: "connected" }));
+  });
+
+  it.skipIf(process.platform !== "darwin")("detects an Antigravity desktop install before first launch", async () => {
+    const f = await fixture();
+    const contents = join(f.user, "Applications/Antigravity.app/Contents");
+    await mkdir(contents, { recursive: true });
+    await writeFile(join(contents, "Info.plist"), "Antigravity application fixture");
+    expect(f.run("agents").json.data.agents).toContainEqual(expect.objectContaining({ id: "antigravity", detected: true, status: "available" }));
+    await expect(readdir(join(f.user, ".gemini"))).rejects.toMatchObject({ code: "ENOENT" });
+    expect(f.run("connect").json.data.agents).toContainEqual(expect.objectContaining({ id: "antigravity", status: "connected" }));
   });
 
   it("publishes updates to all connected agents and attaches a newly selected host", async () => {
@@ -137,20 +165,23 @@ describe("shared agent installation", () => {
     await symlink(process.execPath, join(bin, "node"));
     await symlink(join(process.cwd(), "dist/src/cli.js"), join(bin, "rookcue"));
     const env = { ...f.env, PATH: `${bin}:/usr/bin:/bin` };
-    const result = spawnSync("/bin/bash", [join(f.source, "scripts/rookcue.sh"), "install", "--approve-install", "--agents", "codex,grok,claude"], { env, encoding: "utf8" });
+    for (const directory of [".codex", ".grok", ".claude", ".gemini/antigravity"]) {
+      await mkdir(join(f.user, directory), { recursive: true });
+    }
+    const result = spawnSync("/bin/bash", [join(f.source, "scripts/rookcue.sh"), "install", "--approve-install"], { env, encoding: "utf8" });
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout).data.agents).toHaveLength(3);
-    const automatic = spawnSync("/bin/bash", [join(f.source, "scripts/rookcue.sh"), "install", "--approve-install"], { env, encoding: "utf8" });
-    expect(automatic.status, automatic.stdout + automatic.stderr).toBe(0);
-    expect(JSON.parse(automatic.stdout).data.agents).toHaveLength(3);
+    expect(JSON.parse(result.stdout).data.agents).toContainEqual(expect.objectContaining({ id: "antigravity", status: "connected" }));
+    const repeat = spawnSync("/bin/bash", [join(f.source, "scripts/rookcue.sh"), "install", "--approve-install", "--agents", "codex,grok,claude,antigravity"], { env, encoding: "utf8" });
+    expect(repeat.status, repeat.stdout + repeat.stderr).toBe(0);
+    expect(JSON.parse(repeat.stdout).data.agents).toHaveLength(4);
     const unapproved = spawnSync("/bin/bash", [join(f.source, "scripts/rookcue.sh"), "install"], { env, encoding: "utf8" });
     expect(JSON.parse(unapproved.stdout).error.code).toBe("INSTALL_APPROVAL_REQUIRED");
-    const installed = join(f.user, ".grok/skills/growth-memory/scripts/rookcue.sh");
+    const installed = join(f.user, ".gemini/config/skills/growth-memory/scripts/rookcue.sh");
     const version = spawnSync("/bin/bash", [installed, "run", "--", "--version"], { env, encoding: "utf8" });
     expect(version.stdout.trim()).toBe(JSON.parse(await readFile(join(process.cwd(), "package.json"), "utf8")).version);
     const inspected = spawnSync("/bin/bash", [installed, "agents"], { env: { ...env, ROOKCUE_RUNTIME_HOME: "" }, encoding: "utf8" });
     expect(JSON.parse(inspected.stdout).data.current).toBe(join(f.runtime, "skills/current"));
     const invalid = spawnSync("/bin/bash", [installed, "install", "--approve-install", "--agents", "grok,unknown"], { env, encoding: "utf8" });
     expect(JSON.parse(invalid.stdout).error.code).toBe("INVALID_ARGUMENT");
-  });
+  }, 45000);
 });

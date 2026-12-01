@@ -2,7 +2,7 @@
 
 [English](QUICKSTART.md) | [简体中文](QUICKSTART_CN.md)
 
-First, tell your local agent: “Install RookCue from https://github.com/sabereey/RookCue, connect the existing Codex, Grok, and Claude Code on this computer, and share one knowledge base.”
+First, tell your local agent “Install RookCue from https://github.com/sabereey/RookCue, connect the supported agents on this computer, and share one knowledge base.”
 The agent will detect existing hosts and complete a shared installation. See the [installation guide](plugins/growth-memory/README.md).
 After installation, tell any connected agent:
 
@@ -16,6 +16,8 @@ the agent first reads existing tasks and checkpoints. Existing Codex plugins rem
 | What you want to do | What you can say |
 | --- | --- |
 | Record current work | Use RookCue to record this task |
+| Turn on background recording here | Use RookCue to quietly record work in this project. Offer a quick review if there's a lesson worth reusing. |
+| Turn off background recording here | Stop RookCue background recording in this project. |
 | Resume progress | Continue the previous task |
 | Find past lessons | Look for similar problems we have encountered before |
 | Review and save lessons | Review this task and show me the candidate lessons for approval |
@@ -23,6 +25,12 @@ the agent first reads existing tasks and checkpoints. Existing Codex plugins rem
 Once you authorize recording for a task, the agent will not ask again for every command. Reviews require your actual responses. Before saving a lesson,
 the agent shows the specific principle, applicability boundary, and evidence for your approval. Ordinary development requests do not enable recording by default.
 If the host does not recognize your intent automatically, explicitly select the RookCue plugin or its `growth-memory` skill.
+
+Background recording is opt-in per project. In Antigravity, enable it with the
+RookCue skill loaded so the agent can add a workspace rule, then open a new chat
+in that project. After a completed task with a reusable, evidence-backed lesson,
+the agent may offer one quick review. You decide whether to review and, separately,
+whether to save the proposed lesson. See the [project recording guide](plugins/growth-memory/skills/growth-memory/references/background-recording.md).
 
 The following CLI demo lets developers inspect the underlying behavior. Plugin users do not need to run it manually.
 The three commands `rookcue`, `gmem`, and `growth-memory` all invoke the same CLI.

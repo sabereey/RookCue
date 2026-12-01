@@ -971,6 +971,17 @@ async function main(argv = process.argv): Promise<void> {
   registerGrowthCommands(program, { createServices, addJsonOption, addProjectOption, addPersonalOption, respondSuccess, respondText, parseWithSchema, parseEvidenceTokens, inputError: (message) => new CliInputError("INVALID_INPUT", message) });
   registerPeerCommands(program, { createServices, addJsonOption, addProjectOption, addPersonalOption, respondSuccess });
 
+  const project = program.command("project").description("project recording settings");
+
+  addJsonOption(addPersonalOption(addProjectOption(project.command("recording"))))
+    .description("inspect or change background task recording for this project")
+    .argument("[mode]", "status|enable|disable", "status")
+    .action(async (mode: string, options: CommonOptions) => {
+      const selection = parseWithSchema(z.enum(["status", "enable", "disable"]), mode, "INVALID_INPUT", "Invalid recording mode");
+      const { projectService } = createServices(options.project, options.personal);
+      respondSuccess(Boolean(options.json), await projectService.configureRecording(selection));
+    });
+
   const task = program.command("task").description("task lifecycle commands");
 
   addJsonOption(addProjectOption(task.command("start")))
@@ -1394,6 +1405,16 @@ async function main(argv = process.argv): Promise<void> {
     );
 
   const review = program.command("review").description("review protocol commands");
+
+  addJsonOption(addPersonalOption(addProjectOption(review.command("invite"))))
+    .description("claim the one quick review invitation for an opted-in completed task")
+    .requiredOption("--task <id>", "task id")
+    .option("--event <id>", "observed project event supporting the possible lesson")
+    .option("--reason <text>", "concise reason this lesson could be useful again")
+    .action(async (options: CommonOptions & { task: string; event?: string; reason?: string }) => {
+      const { reviewService } = createServices(options.project, options.personal);
+      respondSuccess(Boolean(options.json), await reviewService.invite(options.task, options.reason, options.event));
+    });
 
   addJsonOption(addPersonalOption(addProjectOption(review.command("recommend"))))
     .description("compute and optionally cache a review recommendation")

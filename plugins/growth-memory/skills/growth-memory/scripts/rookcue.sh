@@ -27,13 +27,13 @@ validate_setup() {
 }
 validate_agents() {
   [ "$#" -eq 0 ] && return
-  [ "$#" -eq 2 ] && [ "$1" = --agents ] || error INVALID_ARGUMENT 'Use --agents auto or comma-separated codex,grok,claude.'
+  [ "$#" -eq 2 ] && [ "$1" = --agents ] || error INVALID_ARGUMENT 'Use --agents auto or comma-separated codex,grok,claude,antigravity.'
   [ "$2" = auto ] && return
   case "$2" in ''|,*|*,|*,,*) error INVALID_ARGUMENT 'Agent selection contains an empty name.' ;; esac
   remaining="$2"
   while [ -n "$remaining" ]; do
     agent=${remaining%%,*}
-    case "$agent" in codex|grok|claude) ;; *) error INVALID_ARGUMENT 'Supported agents are codex, grok, and claude.' ;; esac
+    case "$agent" in codex|grok|claude|antigravity) ;; *) error INVALID_ARGUMENT 'Supported agents are codex, grok, claude, and antigravity.' ;; esac
     case "$remaining" in *,*) remaining=${remaining#*,} ;; *) remaining='' ;; esac
   done
 }
@@ -47,7 +47,7 @@ if [ "$action" = install ]; then
       --approve-install|--offline) setup_args+=("$1") ;;
       --archive) [ "$#" -ge 2 ] || error INVALID_ARGUMENT 'Missing archive path.'; setup_args+=("$1" "$2"); shift ;;
       --agents) [ "$#" -ge 2 ] && ! $agents_selected || error INVALID_ARGUMENT 'Specify --agents once with a value.'; agent_args=("$1" "$2"); agents_selected=true; shift ;;
-      *) error INVALID_ARGUMENT 'Use install --approve-install [--agents auto|codex,grok,claude] [--archive PATH] [--offline].' ;;
+      *) error INVALID_ARGUMENT 'Use install --approve-install [--agents auto|codex,grok,claude,antigravity] [--archive PATH] [--offline].' ;;
     esac
     shift
   done

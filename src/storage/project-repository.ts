@@ -34,6 +34,12 @@ const projectStateSchema = z.object({
 
 export type ProjectState = z.infer<typeof projectStateSchema>;
 
+const projectRecordingSchema = z.discriminatedUnion("enabled", [
+  z.object({ enabled: z.literal(false) }),
+  z.object({ enabled: z.literal(true), enabledSince: z.string().datetime() }),
+]);
+export type ProjectRecording = z.infer<typeof projectRecordingSchema>;
+
 function createDefaultState(): ProjectState {
   return {
     version: 1,
@@ -62,6 +68,25 @@ export class ProjectRepository {
   async withMutationLock<T>(operation: () => Promise<T>): Promise<T> {
     await assertSeparateStorageRoots(this.paths);
     return withRootLock(this.paths.project.base, operation);
+  }
+
+  async readRecording(): Promise<ProjectRecording> {
+    await assertSeparateStorageRoots(this.paths);
+    try {
+      return await readJson(this.recordingPath(), projectRecordingSchema);
+    } catch (error) {
+      if (isFileNotFoundError(error)) return { enabled: false };
+      throw error;
+    }
+  }
+
+  async saveRecording(recording: ProjectRecording): Promise<void> {
+    await assertSeparateStorageRoots(this.paths);
+    return writeJsonAtomic(this.recordingPath(), projectRecordingSchema.parse(recording));
+  }
+
+  private recordingPath(): string {
+    return safeChildPath(this.paths.project.base, "recording.json");
   }
 
   async saveTask(task: TaskRecord): Promise<void> {

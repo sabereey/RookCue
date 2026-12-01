@@ -9,7 +9,7 @@ review useful lessons. The agent runs the underlying commands.
 
 Ask your local coding agent:
 
-> Install RookCue from https://github.com/sabereey/RookCue for the Codex, Grok and Claude Code agents already on this computer, using one shared personal knowledge library.
+> Install RookCue from https://github.com/sabereey/RookCue for the supported agents already on this computer, using one shared personal knowledge library.
 
 Agents can start with the repository's [installation entry point](../../llms.txt).
 
@@ -20,12 +20,15 @@ one shared installation. From a repository checkout, the entry point is:
 bash plugins/growth-memory/skills/growth-memory/scripts/rookcue.sh install --approve-install
 ```
 
-Auto-detection uses host configuration directories or executables on PATH.
-`--agents codex,grok,claude` selects hosts explicitly. One shared skill copy lives
+The default install connects supported hosts that it detects through local
+configuration or executables on PATH. On macOS it also detects Antigravity in
+`/Applications` or `~/Applications` before its first launch.
+`--agents codex,grok,claude,antigravity` or a subset selects hosts explicitly. One shared skill copy lives
 under `~/.local/share/rookcue/skills/`; host entries link to its current revision.
 Codex uses `~/.agents/skills/growth-memory`, Grok uses
-`~/.grok/skills/growth-memory` (including older versions), and Claude Code uses
-`~/.claude/skills/growth-memory`. `CODEX_HOME` and `CLAUDE_CONFIG_DIR` are respected
+`~/.grok/skills/growth-memory` (including older versions), Claude Code uses
+`~/.claude/skills/growth-memory`, and Antigravity uses
+`~/.gemini/config/skills/growth-memory`. `CODEX_HOME` and `CLAUDE_CONFIG_DIR` are respected
 for host configuration discovery. Use the same personal root across hosts,
 normally `~/.growth-memory`, and the same project directory to continue a task.
 

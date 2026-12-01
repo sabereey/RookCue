@@ -2,7 +2,7 @@
 
 [English](QUICKSTART.md) | [简体中文](QUICKSTART_CN.md)
 
-先对本地 Agent 说“帮我从 https://github.com/sabereey/RookCue 安装 RookCue，接入这台电脑已有的 Codex、Grok 和 Claude Code，共用知识库”。
+先对本地 Agent 说“帮我从 https://github.com/sabereey/RookCue 安装 RookCue，接入这台电脑上已支持的助手，共用知识库”。
 Agent 会识别已有宿主并完成一次共享安装，具体见[安装指南](plugins/growth-memory/README_CN.md)。
 安装后，直接对任意已接入的 Agent 说：
 
@@ -16,6 +16,8 @@ Agent 会识别已有宿主并完成一次共享安装，具体见[安装指南]
 | 你想做什么 | 可以这样说 |
 | --- | --- |
 | 记录当前工作 | 用 RookCue 记录这次任务 |
+| 开启项目静默记录 | 以后在这个项目用 RookCue 静默记录，有可复用的经验再提醒我复盘。 |
+| 关闭项目静默记录 | 这个项目以后不用 RookCue 静默记录。 |
 | 找回进度 | 继续上次任务 |
 | 查询旧经验 | 找找以前有没有类似问题 |
 | 复盘并保存经验 | 复盘一下，把候选经验给我确认 |
@@ -23,6 +25,10 @@ Agent 会识别已有宿主并完成一次共享安装，具体见[安装指南]
 同一任务授权后，不会逐条命令重复询问。复盘需要你的真实回答，保存经验前会展示
 具体原则、适用边界和证据，再由你批准。普通开发请求不会默认开启记录。
 若宿主没有自动识别意图，可以显式选择 RookCue 插件或其 `growth-memory` Skill。
+
+静默记录按项目开启。在 Antigravity 里先加载 RookCue 技能，让助手在开启时添加项目规则，
+然后在同一项目开新会话。任务结项时，如果有证据支持的可复用经验，助手只邀请一次快速复盘。
+是否复盘、是否把具体经验存入个人知识库，分别由你决定。详见[项目记录指南](plugins/growth-memory/skills/growth-memory/references/background-recording.md)。
 
 以下是供开发者检查底层行为的 CLI 演示。插件用户无需手动执行。
 三个命令 `rookcue`、`gmem`、`growth-memory` 指向同一个 CLI。

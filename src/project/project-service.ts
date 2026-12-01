@@ -16,7 +16,7 @@ import {
   type ProjectEvent,
   type TaskRecord,
 } from "../domain/schema.js";
-import { ProjectRepository } from "../storage/project-repository.js";
+import { ProjectRepository, type ProjectRecording } from "../storage/project-repository.js";
 import { readCheckpointHandoff } from "./handoff.js";
 
 export type StartTaskInput = {
@@ -79,6 +79,20 @@ export class ProjectService {
     },
   ) {
     this.evidenceResolver = new EvidenceResolver(repository);
+  }
+
+  async configureRecording(mode: "status" | "enable" | "disable"): Promise<ProjectRecording> {
+    const existing = await this.repository.readRecording();
+    if (mode === "status") return existing;
+    const enabled = mode === "enable";
+    if (existing.enabled === enabled) return existing;
+    return this.repository.withMutationLock(async () => {
+      const current = await this.repository.readRecording();
+      if (current.enabled === enabled) return current;
+      const recording: ProjectRecording = enabled ? { enabled, enabledSince: this.now() } : { enabled };
+      await this.repository.saveRecording(recording);
+      return recording;
+    });
   }
 
   startTask(input: StartTaskInput): Promise<TaskRecord> {

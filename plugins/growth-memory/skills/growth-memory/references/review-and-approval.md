@@ -6,10 +6,10 @@ input; `review correct` records an AI correction. Never substitute one for anoth
 
 ## Quick review
 
-Identify the completed task. For an ordinary task, offer a short quick review and
-wait for acceptance unless the user already explicitly selected quick review.
-A generic “复盘一下” requests a review, but does not select its depth: propose
-quick once and wait for the level decision. Then:
+Identify the completed task. Background invitations follow the
+[project recording rules](background-recording.md). For an explicit request
+such as “复盘一下”, propose quick once and wait for the depth decision.
+If the user already chose quick or accepted its invitation, proceed as follows.
 
 ```bash
 rookcue review start --project "$PROJECT_ROOT" --task "$TASK_ID" --level quick --json

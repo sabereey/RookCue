@@ -12,8 +12,10 @@ scope is sufficient authorization; proceed without repeating the question.
 bash "$SKILL_DIR/scripts/rookcue.sh" install --approve-install
 ```
 
-This prepares one runtime and connects detected Codex, Grok and Claude Code hosts
-on macOS/Linux. Optional `--agents codex,grok,claude` selects hosts explicitly.
+This prepares one runtime and connects detected Codex, Grok, Claude Code and
+Antigravity hosts on macOS/Linux. The default install also detects the Antigravity
+app in `/Applications` or `~/Applications` on macOS before first launch. Use
+`--agents codex,grok,claude,antigravity` or a subset to select hosts explicitly.
 The shared skill contains scripts and references and survives deletion of the
 source checkout. A custom `ROOKCUE_RUNTIME_HOME` is recorded in the shared copy.
 `install` also accepts setup's `--archive` and `--offline` options.

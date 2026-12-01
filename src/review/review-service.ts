@@ -4,6 +4,8 @@ import { DomainError } from "../domain/errors.js";
 import { EvidenceResolver } from "../domain/evidence-resolver.js";
 import {
   evidenceRefSchema,
+  projectEventSchema,
+  restrictedIdSchema,
   reviewRecommendationSchema,
   reviewEntrySchema,
   reviewTemplateIdSchema,
@@ -11,6 +13,7 @@ import {
   type ReviewEntry,
   type ReviewPhase,
   type ReviewSession,
+  type TaskRecord,
 } from "../domain/schema.js";
 import { ProjectService } from "../project/project-service.js";
 import { ProjectRepository } from "../storage/project-repository.js";
@@ -44,6 +47,11 @@ export type StartReviewInput = z.infer<typeof startReviewInputSchema>;
 type MutableReview = ReviewSession & { entries: ReviewEntry[] };
 
 const phaseMarkerPrefix = "__phase__:";
+const invitationEventType = "review-invited";
+const nonLearningEventTypes = new Set([
+  "task-started", "task-completed", "task-start-rolled-back", "task-completion-rolled-back",
+  "checkpoint-recorded", "checkpoint-rolled-back", invitationEventType,
+]);
 
 export class ReviewService {
   private readonly evidenceResolver: EvidenceResolver;
@@ -57,6 +65,51 @@ export class ReviewService {
     },
   ) {
     this.evidenceResolver = new EvidenceResolver(repository);
+  }
+
+  async invite(taskId: string, reason?: string, eventId?: string) {
+    // Keep the disabled path read-only. Recheck after taking the writer lock.
+    if (!(await this.repository.readRecording()).enabled) {
+      return { invited: false, reason: "disabled" } as const;
+    }
+    return this.repository.withMutationLock(async () => {
+      const recording = await this.repository.readRecording();
+      if (!recording.enabled) return { invited: false, reason: "disabled" } as const;
+
+      const task = await this.requireTask(taskId);
+      if (task.status !== "completed" || !task.completedAt) {
+        return { invited: false, reason: "task-open" } as const;
+      }
+      if (Date.parse(task.completedAt) < Date.parse(recording.enabledSince)) {
+        return { invited: false, reason: "before-opt-in" } as const;
+      }
+      const lesson = reason?.trim();
+      if (!lesson || !eventId) return { invited: false, reason: "no-lesson" } as const;
+      const parsedEventId = restrictedIdSchema.parse(eventId);
+      const events = await this.repository.readEvents();
+      const taskEvents = events.filter(event => event.taskId === taskId);
+      if (!taskEvents.some(event => event.id === parsedEventId && !nonLearningEventTypes.has(event.type))) {
+        return { invited: false, reason: "no-lesson" } as const;
+      }
+      const state = await this.repository.readState();
+      if (Object.hasOwn(state.latestReviewByTaskId, taskId)) {
+        return { invited: false, reason: "already-reviewed" } as const;
+      }
+      if (taskEvents.some(event => event.type === invitationEventType)) {
+        return { invited: false, reason: "already-invited" } as const;
+      }
+
+      const evidence = { kind: "event", id: parsedEventId } as const;
+      await this.repository.appendEvent(projectEventSchema.parse({
+        id: this.options.id(),
+        at: this.now(),
+        type: invitationEventType,
+        taskId,
+        summary: "Quick review invitation claimed",
+        evidence: [evidence],
+      }));
+      return { invited: true, taskId, level: "quick", reason: lesson, evidence } as const;
+    });
   }
 
   start(input: StartReviewInput): Promise<ReviewSession> {
@@ -503,9 +556,9 @@ export class ReviewService {
     }
   }
 
-  private async requireTask(taskId: string): Promise<void> {
+  private async requireTask(taskId: string): Promise<TaskRecord> {
     try {
-      await this.repository.readTask(taskId);
+      return await this.repository.readTask(taskId);
     } catch (error) {
       if (
         typeof error === "object" &&
