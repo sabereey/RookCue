@@ -4,12 +4,12 @@
 
 [项目网站](https://rookcue.com/zh/) · [发布版本](https://github.com/sabereey/RookCue/releases) · [更新日志](CHANGELOG_CN.md) · [发布流程](docs/releasing_CN.md)
 
-**在 Grok 保存任务进度，切到 Codex 从上次停下的地方继续。**
-RookCue 将检查点保存在本机。Codex、Grok、Claude Code 和 Antigravity 可以接续同一项目的任务，也能共用你批准保存的经验。
+**保存任务进度，留下可复用的经验。**
+换个会话或助手，打开同一个项目就能接着上次停下的地方继续；修好一个问题后，和助手复盘并把你批准过的经验留给下一个项目。Codex、Grok、Claude Code 和 Antigravity 共用本机记录与个人经验库。
 
 [![Grok 保存 10/30 的进度。新的 Codex 会话读到同一个任务 ID 和 review.md，从第 11 条继续。](https://rookcue.com/rookcue-handoff.gif)](https://rookcue.com/zh/guides/grok-to-codex/)
 
-[试一次 Grok 到 Codex 的接力](https://rookcue.com/zh/guides/grok-to-codex/)，或按[快速开始](QUICKSTART_CN.md)让 Agent 一次安装，接入本机已有的受支持 Agent。
+[试一次 Grok 到 Codex 的接力](https://rookcue.com/zh/guides/grok-to-codex/)、[查看任务复盘与经验复用示例](https://rookcue.com/zh/guides/task-review/)，或按[快速开始](QUICKSTART_CN.md)让 Agent 一次安装，接入本机已有的受支持 Agent。
 面向 Agent 的安装入口见 [`llms.txt`](llms.txt)。
 Agent 接入说明见 [`AGENT_INTEGRATION.md`（英文）](AGENT_INTEGRATION.md)。
 设计、架构、模块、功能及使用方式的详细说明见[项目说明书](docs/project-documentation.md)。

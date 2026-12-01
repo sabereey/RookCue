@@ -4,13 +4,13 @@ English | [简体中文](README_CN.md)
 
 [Website](https://rookcue.com/) · [Releases](https://github.com/sabereey/RookCue/releases) · [Changelog](CHANGELOG.md) · [Release process](docs/releasing.md)
 
-**Save your task progress in Grok and resume where you left off in Codex.**
-RookCue stores checkpoints on your computer. Codex, Grok, Claude Code, and Antigravity can
-use the same project records and reuse lessons you approve.
+**Save your progress. Keep what worked.**
+Open the same project in a fresh session or another agent to continue where you stopped. After a tested fix, review what worked with your agent and save human-approved lessons across projects. Codex, Grok, Claude Code, and Antigravity share the same local records.
 
 [![Grok saves at 10 of 30 samples. A fresh Codex session reads the same task ID and review.md, then continues at sample 11.](https://rookcue.com/rookcue-handoff.gif)](https://rookcue.com/guides/grok-to-codex/)
 
-[Try the Grok-to-Codex walkthrough](https://rookcue.com/guides/grok-to-codex/)
+[Try the Grok-to-Codex walkthrough](https://rookcue.com/guides/grok-to-codex/),
+[walk through a task review](https://rookcue.com/guides/task-review/),
 or follow the [agent-guided quickstart](QUICKSTART.md) to install once for your local agents.
 For agent installation entry points, see [`llms.txt`](llms.txt).
 For agent integration instructions, see [`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md).
