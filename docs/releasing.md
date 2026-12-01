@@ -13,7 +13,7 @@ or data contracts require a major version and an explicit migration plan.
 ## Prepare
 
 ```sh
-npm run release:version -- 0.1.0-beta.10
+npm run release:version -- 0.1.0-beta.11
 npm run release:check
 npm run typecheck
 npm test -- --maxWorkers=2 --testTimeout=30000
@@ -34,17 +34,17 @@ URL/commit/checksum. Verification rejects differing runtime sources, package/loc
 inputs or version. The final release commit includes the pin; the runtime input
 commit precedes it to avoid self-reference. Both identities remain traceable.
 The install check uses disposable HOME/project/personal roots and validates fresh
-installation, upgrade from beta.9, unchanged data bytes, readable approved
+installation, upgrade from beta.10, unchanged data bytes, readable approved
 knowledge, retained runtime, and conflict recovery through the shared skill paths.
 The optional argument to `release:verify-install` selects the previous skill commit;
-its current baseline is the beta.9 release tag's commit.
+its current baseline is the beta.10 release tag's commit.
 
 Commit the pin, review/merge to main and wait for CI and both native build jobs.
 Main and `codex/release-*` pushes build and verify without publishing. Tag the final clean revision:
 
 ```sh
-git tag -a v0.1.0-beta.10 -m "RookCue 0.1.0-beta.10"
-git push origin v0.1.0-beta.10
+git tag -a v0.1.0-beta.11 -m "RookCue 0.1.0-beta.11"
+git push origin v0.1.0-beta.11
 ```
 
 The Release workflow verifies tag/version/pin, runs tests on Linux x64 and macOS

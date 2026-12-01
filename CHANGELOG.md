@@ -2,6 +2,16 @@
 
 English | [简体中文](CHANGELOG_CN.md)
 
+## 0.1.0-beta.11
+
+- The shared installer automatically connects detected Antigravity installations.
+- Projects can opt in to quiet recording. A completed task with a reusable,
+  evidence-backed lesson can prompt one quick review across connected assistants.
+- Starting a review and saving the proposed lesson remain separate user decisions.
+- Installation checks cover upgrades from beta.10 and recovery through Antigravity's shared skill.
+
+See [beta.11 release notes](docs/releases/0.1.0-beta.11.md) for downloads and upgrade details.
+
 ## 0.1.0-beta.10
 
 - Cross-agent checkpoint saves can require the version the agent read. If another
