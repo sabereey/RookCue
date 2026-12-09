@@ -1,0 +1,21 @@
+{
+  "name": "growth-memory",
+  "version": "0.1.0-beta.11",
+  "description": "Local-first memory for AI coding agents. Record task checkpoints, resume work across sessions or agents, review tested fixes, and reuse human-approved lessons across projects.",
+  "author": {
+    "name": "RookCue"
+  },
+  "homepage": "https://rookcue.com/",
+  "repository": "https://github.com/sabereey/RookCue",
+  "license": "GPL-3.0-only",
+  "keywords": [
+    "claude-code",
+    "codex",
+    "memory",
+    "checkpoint",
+    "review",
+    "knowledge",
+    "agent-skills",
+    "local-first"
+  ]
+}

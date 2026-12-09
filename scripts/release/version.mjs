@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 
 const pluginPath = "plugins/growth-memory/.codex-plugin/plugin.json";
+const claudePluginPath = "plugins/growth-memory/.claude-plugin/plugin.json";
 const runtimePath = "plugins/growth-memory/skills/growth-memory/scripts/runtime.json";
 const shellPath = "plugins/growth-memory/skills/growth-memory/scripts/runtime-version";
 const read = async path => JSON.parse(await readFile(path, "utf8"));
@@ -18,9 +19,10 @@ async function check(tag) {
   const pkg = await read("package.json");
   const lock = await read("package-lock.json");
   const plugin = await read(pluginPath);
+  const claudePlugin = await read(claudePluginPath);
   const pin = await read(runtimePath);
   const shell = (await readFile(shellPath, "utf8")).trim();
-  if (!validVersion(pkg.version) || [lock.version, lock.packages?.[""]?.version, plugin.version, pin.version, shell].some(version => version !== pkg.version)) throw new Error("Release metadata version mismatch");
+  if (!validVersion(pkg.version) || [lock.version, lock.packages?.[""]?.version, plugin.version, claudePlugin.version, pin.version, shell].some(version => version !== pkg.version)) throw new Error("Release metadata version mismatch");
   if (tag && tag !== `v${pkg.version}`) throw new Error("Release tag/version mismatch");
   if (!/^[a-f0-9]{40}$/.test(pin.sourceCommit) || !/^[a-f0-9]{64}$/.test(pin.sourceSha256) || pin.sourceUrl !== sourceUrl(pin.sourceCommit)) throw new Error("Invalid immutable runtime pin");
   return { version: pkg.version, pin };
@@ -46,7 +48,7 @@ try {
   if (rest.length) throw new Error("Unexpected release arguments");
   if (action === "bump") {
     if (!value || !validVersion(value)) throw new Error("Use a version such as 0.1.0-beta.9 (without v)");
-    const paths = ["package.json", "package-lock.json", pluginPath, runtimePath];
+    const paths = ["package.json", "package-lock.json", pluginPath, claudePluginPath, runtimePath];
     const data = await Promise.all(paths.map(read));
     for (const item of data) item.version = value;
     data[1].packages[""].version = value;

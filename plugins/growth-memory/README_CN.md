@@ -75,6 +75,23 @@ codex plugin add growth-memory@growth-memory-local
 安装或更新后，开启新的 Codex 对话以加载新技能。
 旧私有 Beta 副本与当前副本应择一启用。
 
+## 安装 Claude Code 插件
+
+如果只使用 Claude Code 并希望通过宿主管理插件，可在 Claude Code 中直接从源码市场一步安装：
+
+```text
+/plugin install growth-memory --marketplace sabereey/RookCue
+```
+
+也可以先添加市场再安装插件：
+
+```text
+/plugin marketplace add sabereey/RookCue
+/plugin install growth-memory@rookcue
+```
+
+安装后新开一个 Claude Code 会话以加载技能。若在同一台电脑上搭配多个本地助手使用，建议优先采用上方的共享安装方式，以便统一维护同一份技能副本。
+
 ## 第一次对话
 
 说“用 RookCue 记录这次任务”。Agent 会检查兼容的本地运行环境。

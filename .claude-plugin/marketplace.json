@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "rookcue",
+  "description": "Local-first memory, conflict-checked task checkpoints, and human-approved engineering lessons for AI coding agents.",
+  "owner": {
+    "name": "RookCue"
+  },
+  "plugins": [
+    {
+      "name": "growth-memory",
+      "source": "./plugins/growth-memory",
+      "description": "Local-first memory for AI coding agents. Save conflict-checked task checkpoints, resume across agents, and reuse human-approved lessons across projects."
+    }
+  ]
+}

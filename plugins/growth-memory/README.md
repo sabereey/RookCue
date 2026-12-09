@@ -79,6 +79,26 @@ the original checkout after installation.
 Start a new Codex conversation after installing or updating so it loads the new
 Skill. Avoid enabling an old private-beta copy and this copy simultaneously.
 
+## Claude Code plugin installation
+
+If you only use Claude Code and prefer host-managed plugin updates, install
+directly from the repository marketplace inside Claude Code:
+
+```text
+/plugin install growth-memory --marketplace sabereey/RookCue
+```
+
+Or add the marketplace first and install in two steps:
+
+```text
+/plugin marketplace add sabereey/RookCue
+/plugin install growth-memory@rookcue
+```
+
+Start a fresh Claude Code session after installing so it loads the Skill. If you
+use multiple local agents on the same machine, prefer the shared installation
+above so all hosts stay on one synchronized Skill copy.
+
 ## First conversation
 
 Say “Record this task with RookCue.” The agent checks for a compatible local runtime.
