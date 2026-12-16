@@ -1629,4 +1629,13 @@ it("does not expose retired hosted login commands", async () => {
     expect(result.stdout).not.toContain("\n    at ");
     expect(result.stderr).toBe("");
   });
+
+  it("exits with code 0 for both --help and the built-in help subcommand", () => {
+    for (const args of [["--help"], ["help"], ["help", "task"]]) {
+      const result = runCli(args);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain("Usage: rookcue");
+      expect(result.stderr).toBe("");
+    }
+  });
 });

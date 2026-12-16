@@ -33,7 +33,7 @@ Optional `--agents codex,grok,claude,antigravity` or a subset selects hosts expl
 supports macOS/Linux. `rookcue.sh connect` attaches newly detected hosts;
 `rookcue.sh agents` inspects filesystem connections without writes.
 Use `install` from a new release to upgrade runtime and shared skill together.
-Existing Codex plugins are `plugin-managed`; disable the old plugin in Codex
+Existing Codex or Claude Code plugins are `plugin-managed`; disable the host plugin
 before migrating that host to the shared skill. Verify actual skill loading
 in a new host session separately from filesystem connection checks.
 

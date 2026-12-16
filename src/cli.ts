@@ -1950,6 +1950,7 @@ async function main(argv = process.argv): Promise<void> {
 main().catch((error: unknown) => {
   if (error instanceof CommanderError) {
     if (
+      error.code === "commander.help" ||
       error.code === "commander.helpDisplayed" ||
       error.code === "commander.version"
     ) {

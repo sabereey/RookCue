@@ -44,9 +44,9 @@ when running the new release's installer. A fresh source package uses the defaul
 location unless this environment variable is supplied. Keep the same root when
 updating or connecting another host from fresh source.
 
-User-owned skills are preserved and reported with their paths. Enabled Codex
-plugins are `plugin-managed` and updated through Codex. To migrate fully, disable
-the old RookCue plugin and rerun `connect --agents codex`. Filesystem tests cover
+User-owned skills are preserved and reported with their paths. Enabled Codex or
+Claude Code plugins are `plugin-managed` and updated through their host. To migrate fully, disable
+the host plugin and rerun `connect`. Filesystem tests cover
 these paths; actual skill loading and workflow execution need host acceptance.
 Other local agents require an adapter. Cloud environments and other computers
 need their own installation and data access.
@@ -106,7 +106,7 @@ If it is missing, it explains the downloads and installation directory and asks
 for consent. After confirmation, it prepares a private runtime and continues.
 You do not need to run CLI commands or `npm link`.
 
-The installer reuses `rookcue`, `gmem` or `growth-memory` beta.8 if available.
+The installer reuses a `rookcue`, `gmem` or `growth-memory` executable on PATH when its version matches the bundled skill.
 Otherwise it verifies a pinned GitHub source archive, installs locked dependencies
 and builds it under `~/.local/share/rookcue`. On macOS arm64 and Linux x64 it can
 also prepare a checksum-verified Node 24.12.0 when Node/npm are absent. Other

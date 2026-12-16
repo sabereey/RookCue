@@ -8,6 +8,7 @@ const roots: string[] = [];
 const script = join(process.cwd(), "scripts/release/version.mjs");
 const manifest = "plugins/growth-memory/skills/growth-memory/scripts/runtime.json";
 const plugin = "plugins/growth-memory/.codex-plugin/plugin.json";
+const claudePlugin = "plugins/growth-memory/.claude-plugin/plugin.json";
 const shellVersion = "plugins/growth-memory/skills/growth-memory/scripts/runtime-version";
 afterEach(async () => { await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
 async function fixture() {
@@ -15,7 +16,7 @@ async function fixture() {
   const version = "0.1.0-beta.8";
   for (const [path, data] of Object.entries({
     "package.json": { version }, "package-lock.json": { version, packages: { "": { version } } },
-    [plugin]: { version }, [manifest]: { version, sourceCommit: "a".repeat(40), sourceUrl: `https://codeload.github.com/sabereey/RookCue/tar.gz/${"a".repeat(40)}`, sourceSha256: "b".repeat(64) },
+    [plugin]: { version }, [claudePlugin]: { version }, [manifest]: { version, sourceCommit: "a".repeat(40), sourceUrl: `https://codeload.github.com/sabereey/RookCue/tar.gz/${"a".repeat(40)}`, sourceSha256: "b".repeat(64) },
   })) { await mkdir(dirname(join(root, path)), { recursive: true }); await writeFile(join(root, path), JSON.stringify(data)); }
   await writeFile(join(root, shellVersion), version + "\n");
   const run = (...args: string[]) => spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
@@ -24,14 +25,14 @@ async function fixture() {
 it("bumps every product identity together without silently repinning source", async () => {
   const f = await fixture();
   const result = f.run("bump", "0.1.0-beta.9"); expect(result.status, result.stderr).toBe(0);
-  for (const path of ["package.json", "package-lock.json", plugin, manifest]) expect(JSON.parse(await readFile(join(f.root, path), "utf8")).version).toBe("0.1.0-beta.9");
+  for (const path of ["package.json", "package-lock.json", plugin, claudePlugin, manifest]) expect(JSON.parse(await readFile(join(f.root, path), "utf8")).version).toBe("0.1.0-beta.9");
   expect(JSON.parse(await readFile(join(f.root, "package-lock.json"), "utf8")).packages[""].version).toBe("0.1.0-beta.9");
   expect(JSON.parse(await readFile(join(f.root, manifest), "utf8")).sourceCommit).toBe("a".repeat(40));
   expect(await readFile(join(f.root, shellVersion), "utf8")).toBe("0.1.0-beta.9\n");
   expect(f.run("check", "v0.1.0-beta.9").status).toBe(0);
   expect(f.run("check", "v0.1.0-beta.8").status).not.toBe(0);
 });
-it.each(["package-lock.json", plugin, manifest, shellVersion])("rejects version drift in %s", async path => {
+it.each(["package-lock.json", plugin, claudePlugin, manifest, shellVersion])("rejects version drift in %s", async path => {
   const f = await fixture();
   expect(f.run("check").status).toBe(0);
   const file = join(f.root, path);

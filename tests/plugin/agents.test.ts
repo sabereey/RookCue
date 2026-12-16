@@ -115,6 +115,32 @@ describe("shared agent installation", () => {
     await expect(realpath(join(f.user, ".agents/skills/growth-memory"))).rejects.toMatchObject({ code: "ENOENT" });
   });
 
+  it("recognizes enabled Claude Code plugins without installing a duplicate skill, and connects once disabled", async () => {
+    const f = await fixture();
+    await mkdir(join(f.user, ".claude/plugins"), { recursive: true });
+    await writeFile(
+      join(f.user, ".claude/plugins/installed_plugins.json"),
+      JSON.stringify({
+        version: 2,
+        plugins: {
+          "growth-memory@rookcue": [
+            { scope: "user", installPath: join(f.user, ".claude/plugins/cache/rookcue/growth-memory/0.1.0-beta.12"), version: "0.1.0-beta.12" },
+          ],
+        },
+      }),
+    );
+    const managed = f.run("connect", "--agents", "claude,grok");
+    expect(managed.json.ok).toBe(true);
+    expect(managed.json.data.agents.find((agent: { id: string }) => agent.id === "claude").status).toBe("plugin-managed");
+    await expect(realpath(join(f.user, ".claude/skills/growth-memory"))).rejects.toMatchObject({ code: "ENOENT" });
+
+    await writeFile(join(f.user, ".claude/settings.json"), JSON.stringify({ enabledPlugins: { "growth-memory@rookcue": false } }));
+    const migrated = f.run("connect", "--agents", "claude");
+    expect(migrated.json.ok).toBe(true);
+    expect(migrated.json.data.agents.find((agent: { id: string }) => agent.id === "claude").status).toBe("connected");
+    expect(await realpath(join(f.user, ".claude/skills/growth-memory"))).toContain(f.runtime);
+  });
+
   it("preserves foreign broken links and refuses concurrent publication", async () => {
     const f = await fixture();
     await mkdir(join(f.user, ".grok/skills"), { recursive: true });

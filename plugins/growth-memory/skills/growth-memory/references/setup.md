@@ -35,8 +35,8 @@ bash "$SKILL_DIR/scripts/rookcue.sh" agents
 
 Inspect `ok` and each `data.agents` entry. `connected` confirms filesystem wiring;
 invoke `growth-memory` in a new host session to verify loading. `plugin-managed`
-means Codex already has an enabled RookCue plugin with its own update lifecycle.
-To migrate fully, disable that plugin in Codex and rerun `connect --agents codex`.
+means Codex or Claude Code already has an enabled RookCue plugin with its own update lifecycle.
+To migrate fully, disable that plugin in the host and rerun `connect`.
 `conflict` preserves an existing entry and reports its path for reconciliation.
 Other hosts may already be connected when the result is `needs-attention`.
 After a killed installer, inspect `agents.lock/owner.json` and its PID before

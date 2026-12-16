@@ -2,6 +2,15 @@
 
 English | [简体中文](CHANGELOG_CN.md)
 
+## 0.1.0-beta.12
+
+- Added Claude Code plugin and repository marketplace manifests (`.claude-plugin/marketplace.json` and `plugins/growth-memory/.claude-plugin/plugin.json`), packaged in plugin and source release archives.
+- Shared agent setup recognizes enabled Claude Code plugins as `plugin-managed` without installing a duplicate global skill link, and migrates cleanly once disabled.
+- Fixed `rookcue help` (and `rookcue help <command>`) to exit with code `0` instead of `64`.
+- Synchronized version checks and upgrade verification against the `0.1.0-beta.11` baseline.
+
+See [beta.12 release notes](docs/releases/0.1.0-beta.12.md) for downloads and upgrade details.
+
 ## 0.1.0-beta.11
 
 - The shared installer automatically connects detected Antigravity installations.

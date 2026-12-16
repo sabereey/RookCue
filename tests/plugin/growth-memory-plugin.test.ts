@@ -71,4 +71,44 @@ describe("growth-memory Codex plugin manifest", () => {
       },
     ]);
   });
+
+  it("declares valid Claude Code plugin and marketplace manifests", () => {
+    const pkgVersion = readJson<{ version: string }>(join(repoRoot, "package.json")).version;
+    const claudePlugin = readJson<{
+      name: string;
+      version: string;
+      description: string;
+      author: { name: string };
+      homepage: string;
+      repository: string;
+      license: string;
+      keywords: string[];
+    }>(join(pluginRoot, ".claude-plugin", "plugin.json"));
+
+    expect(claudePlugin.name).toBe("growth-memory");
+    expect(claudePlugin.version).toBe(pkgVersion);
+    expect(claudePlugin.description).toContain("Local-first");
+    expect(claudePlugin.author.name).toBe("RookCue");
+    expect(claudePlugin.homepage).toBe("https://rookcue.com/");
+    expect(claudePlugin.license).toBe("GPL-3.0-only");
+    expect(claudePlugin.keywords).toContain("claude-code");
+
+    const claudeMarketplace = readJson<{
+      name: string;
+      description: string;
+      owner: { name: string };
+      plugins: Array<{ name: string; source: string; description: string }>;
+    }>(join(repoRoot, ".claude-plugin", "marketplace.json"));
+
+    expect(claudeMarketplace.name).toBe("rookcue");
+    expect(claudeMarketplace.description.length).toBeGreaterThan(10);
+    expect(claudeMarketplace.owner.name).toBe("RookCue");
+    expect(claudeMarketplace.plugins).toEqual([
+      {
+        name: "growth-memory",
+        source: "./plugins/growth-memory",
+        description: expect.stringContaining("Local-first"),
+      },
+    ]);
+  });
 });

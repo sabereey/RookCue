@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | 简体中文
 
+## 0.1.0-beta.12
+
+- 新增 Claude Code 插件与源码市场清单（`.claude-plugin/marketplace.json` 与 `plugins/growth-memory/.claude-plugin/plugin.json`），并纳入源码包与插件归档。
+- 共享安装器现在会将已启用的 Claude Code 插件识别为 `plugin-managed`，避免重复建立全局软链接；在宿主中停用插件后可平滑迁移至共享技能。
+- 修复 `rookcue help`（及 `rookcue help <子命令>`）在输出帮助信息后返回退出码 `64` 的问题，统一正常退出为 `0`。
+- 版本一致性校验覆盖 Claude Code 插件清单，升级验收基线更新至 `0.1.0-beta.11`。
+
+下载与升级见 [beta.12 发布说明](docs/releases/0.1.0-beta.12.md)。
+
 ## 0.1.0-beta.11
 
 - 共享安装器会自动接入已检测到的 Antigravity。

@@ -45,6 +45,28 @@ async function hasCodexPlugin(configRoot) {
     && !/^\s*enabled\s*=\s*false\s*(?:#.*)?$/m.test(table));
 }
 
+async function readOptionalJson(path) {
+  try { return JSON.parse(await readFile(path, "utf8")); } catch (error) {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
+async function hasClaudePlugin(configRoot) {
+  const settings = await readOptionalJson(join(configRoot, "settings.json"));
+  const enabled = settings?.enabledPlugins && typeof settings.enabledPlugins === "object"
+    ? settings.enabledPlugins
+    : {};
+  const matchingKey = key => /^growth-memory@[^@\s]+$/.test(key);
+  if (Object.entries(enabled).some(([key, value]) => matchingKey(key) && value === true)) return true;
+
+  const installed = await readOptionalJson(join(configRoot, "plugins/installed_plugins.json"));
+  const plugins = installed?.plugins && typeof installed.plugins === "object" ? installed.plugins : {};
+  return Object.entries(plugins).some(([key, entries]) =>
+    matchingKey(key) && Array.isArray(entries) && entries.length > 0 && enabled[key] !== false
+  );
+}
+
 async function linkState(path, current) {
   const entry = await stat(path);
   if (!entry) return "available";
@@ -80,6 +102,9 @@ async function inspect(runtimeHome) {
       } else if (definition.id === "codex" && await stat(join(codexRoot, "skills/growth-memory"))) {
         status = "conflict";
         detail = `An existing skill at ${join(codexRoot, "skills/growth-memory")} must be reconciled before adding a shared entry.`;
+      } else if (definition.id === "claude" && await hasClaudePlugin(definition.root)) {
+        status = status === "available" ? "plugin-managed" : "conflict";
+        detail = "RookCue is enabled as a Claude Code plugin. Update it through Claude Code; disable that plugin before migrating to the shared skill.";
       }
     } catch (error) {
       status = "conflict";

@@ -43,8 +43,8 @@ Codex 使用 `~/.agents/skills/growth-memory`，Grok 使用
 应沿用已有运行环境目录。
 
 用户已有的技能会被保留，冲突结果会列出具体路径。
-已启用的 Codex 插件标记为 `plugin-managed`，继续通过 Codex 更新。
-若要完整迁移，先停用旧 RookCue 插件，再执行 `connect --agents codex`。
+已启用的 Codex 或 Claude Code 插件标记为 `plugin-managed`，继续通过对应宿主更新。
+若要完整迁移至共享技能，先在宿主中停用该插件，再重新执行 `connect`。
 文件系统测试已覆盖这些流程，各宿主的实际技能加载和工作流执行仍需验收。
 其他本地 Agent 需要接入适配。云端环境和其他电脑需要各自的安装与数据访问方式。
 
@@ -98,7 +98,7 @@ codex plugin add growth-memory@growth-memory-local
 如果环境缺失，会说明下载内容和安装位置并取得同意，随后准备私有运行环境并继续。
 CLI 命令和 `npm link` 等操作由 Agent 处理。
 
-安装器优先复用已有的 `rookcue`、`gmem` 或 `growth-memory` beta.8。
+安装器优先复用 PATH 中版本与当前技能一致的 `rookcue`、`gmem` 或 `growth-memory`。
 否则会校验固定版本的 GitHub 源码归档，安装锁定的依赖，
 并在 `~/.local/share/rookcue` 下构建。
 macOS arm64 和 Linux x64 在缺少 Node/npm 时，可以安装经过摘要校验的
