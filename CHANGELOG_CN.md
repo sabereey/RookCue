@@ -2,6 +2,14 @@
 
 [English](CHANGELOG.md) | 简体中文
 
+## 0.1.0-beta.13
+
+- 知识检索只返回已批准且仍有效的经验。已废弃的经验仍可按 ID 查询历史。
+- 首次检索没有适用经验时，共享技能最多用两个具体的同义词、代码标识符或中英文对应词重试。推荐前会核对审批状态和适用边界。
+- 安装验收基线更新为 beta.12。
+
+下载与升级见 [beta.13 发布说明](docs/releases/0.1.0-beta.13.md)。
+
 ## 0.1.0-beta.12
 
 - 新增 Claude Code 插件与源码市场清单（`.claude-plugin/marketplace.json` 与 `plugins/growth-memory/.claude-plugin/plugin.json`），并纳入源码包与插件归档。
