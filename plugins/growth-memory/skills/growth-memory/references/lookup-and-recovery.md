@@ -10,11 +10,21 @@ rookcue knowledge show --project "$PROJECT_ROOT" --personal "$PERSONAL_ROOT" --c
 rookcue knowledge provenance --project "$PROJECT_ROOT" --personal "$PERSONAL_ROOT" --concept "$CONCEPT_ID" --json
 ```
 
-Search terms should come from the task: component names, failure symptoms, or the
-decision being made. Search is lexical, not a semantic vector index; a long
-conversational Chinese phrase may not match shorter terms. Try a few specific
-terms or a relevant code identifier. Inspect actual results, never infer a hit.
-Only use an approved, non-obsolete concept whose boundary fits the new task.
+Start with one short, specific phrase from the task, such as a component name,
+failure symptom, decision, or code identifier. Search matches literal text.
+
+If no result fits the task, retry with at most two distinct terms in separate
+search calls. Use a precise synonym or known code identifier, and the Chinese or
+English equivalent when useful, such as `指数退避` or `exponential backoff`.
+Try the most specific alternative first. Preserve the component, failure mode,
+or action that makes the term relevant. Stop when a result fits or when there is
+no meaningful alternative. Avoid generic keywords and queries that combine
+multiple alternatives.
+
+Group results by concept ID. Before using a result, read it with `knowledge show`
+and require `status: approved`. Check its applicability boundary against the
+current task and use `knowledge provenance` if you need to verify its source.
+A term match alone is insufficient to recommend an experience.
 
 Show a short principle, why it fits, its limitation and the returned source task
 or review. Use provenance when more detail is needed. For automatic task-start

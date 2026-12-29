@@ -320,6 +320,29 @@ describe("personal/personal-asset-service", () => {
     ]);
   });
 
+  it("excludes obsolete concepts from search without removing their history", async () => {
+    const { legacyConcept, modernConcept, repository, service } = await createFixture();
+    await repository.saveConcept({
+      ...legacyConcept,
+      principle: "Keep provenance when context is lost.",
+    });
+
+    const query = "provenance";
+    await expect(service.searchKnowledge(query, 1)).resolves.toMatchObject([
+      { id: modernConcept.id },
+    ]);
+
+    await repository.saveConcept({ ...modernConcept, status: "obsolete" });
+
+    await expect(service.searchKnowledge(query, 1)).resolves.toMatchObject([
+      { id: legacyConcept.id },
+    ]);
+    await expect(service.searchKnowledge("audit noise", 10)).resolves.toEqual([]);
+    await expect(repository.readConcept(modernConcept.id)).resolves.toMatchObject({
+      status: "obsolete",
+    });
+  });
+
   it("builds a newest-first knowledge timeline with reviewedAt fallback", async () => {
     const { service } = await createFixture();
 
