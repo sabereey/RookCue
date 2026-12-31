@@ -248,8 +248,9 @@ The CLI never manufactures a context decision: record the human `context` respon
 - Each decision appends an immutable receipt containing the actor, source, timestamp, decision, and SHA-256 digest of the exact candidate content.
 - `knowledge promote` fails until the current candidate matches its latest human approval receipt.
 - Promoted concepts store structured timestamps (`candidateCreatedAt`, `approvedAt`, `promotedAt`, and later `updatedAt`/`supersededAt`) plus provenance (`candidateId`, `reviewId`, `taskId`, source project, source summary, approval receipt, and evidence refs).
-- `capability update --level explainable` requires passing `explanation` or `transfer` evidence.
-- Project-backed evidence IDs are resolved before persistence; independent capability evidence must name a real completed task distinct from the originating task.
+- In the [development preview](docs/releases/dual-core-preview.md), `explainable` requires passed explanation or transfer evidence from a completed deep review of the source task.
+- For `independent`, start a separate task with `--concept`, finish it and supply your own decision and verification result via `--rationale`. Historical ratings remain readable.
+- Check `status --explain` for the next action. Optional project-local `reuse` tracking starts off. Use `growth report --dual` to separate work outcomes from personal practice.
 
 Persisted IDs may contain only letters, numbers, dot, underscore, and hyphen, must start with a letter or number, and are limited to 160 characters. Repositories also verify every generated child path remains inside its owning asset root.
 
