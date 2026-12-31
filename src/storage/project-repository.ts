@@ -23,7 +23,7 @@ import {
 } from "./files.js";
 import { assertSeparateStorageRoots, safeChildPath, type AssetPaths } from "./paths.js";
 import { withRootLock } from "./root-lock.js";
-import { parseStored, readConsistentFiles } from "./snapshot-files.js";
+import { assertSafePath, parseStored, readSafeFile, readConsistentFiles } from "./snapshot-files.js";
 
 const projectStateSchema = z.object({
   version: z.literal(1),
@@ -68,6 +68,23 @@ export class ProjectRepository {
   async withMutationLock<T>(operation: () => Promise<T>): Promise<T> {
     await assertSeparateStorageRoots(this.paths);
     return withRootLock(this.paths.project.base, operation);
+  }
+
+  async readReuseTracking() {
+    await assertSeparateStorageRoots(this.paths);
+    const file = safeChildPath(this.paths.project.base, "reuse-settings.json");
+    const raw = await readSafeFile(file, dirname(this.paths.project.base));
+    return raw === undefined ? { enabled: false } : parseStored(file, raw, z.strictObject({ enabled: z.boolean() }));
+  }
+
+  async setReuseTracking(enabled: boolean) {
+    if (!enabled && !(await this.readReuseTracking()).enabled) return { enabled: false };
+    return this.withMutationLock(async () => {
+      const file = safeChildPath(this.paths.project.base, "reuse-settings.json");
+      await assertSafePath(file, "file", dirname(this.paths.project.base));
+      await writeJsonAtomic(file, { enabled });
+      return { enabled };
+    });
   }
 
   async readRecording(): Promise<ProjectRecording> {

@@ -50,7 +50,7 @@ const phaseMarkerPrefix = "__phase__:";
 const invitationEventType = "review-invited";
 const nonLearningEventTypes = new Set([
   "task-started", "task-completed", "task-start-rolled-back", "task-completion-rolled-back",
-  "checkpoint-recorded", "checkpoint-rolled-back", invitationEventType,
+  "checkpoint-recorded", "checkpoint-rolled-back", "lesson-reuse", invitationEventType,
 ]);
 
 export class ReviewService {

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { registerReuseCommands } from "./reuse/cli.js";
+import { ReuseService } from "./reuse/service.js";
 import { randomUUID } from "node:crypto";
 import { access, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -133,6 +135,7 @@ function createServices(projectRoot: string, personalRoot?: string) {
   const cloudService = new CloudService(personalRepository, { clock });
 
   return {
+    reuseService: new ReuseService(projectRepository, personalRepository, { clock, id }),
     growthService: new GrowthService(projectRepository, personalRepository, { clock, id }),
     cloudService,
     knowledgeService,
@@ -994,6 +997,7 @@ async function main(argv = process.argv): Promise<void> {
       ].join("\n"));
     });
 
+  registerReuseCommands(program, { createServices, addJsonOption, addProjectOption, addPersonalOption, respondSuccess, parseJsonValue, parseWithSchema });
   registerGrowthCommands(program, { createServices, addJsonOption, addProjectOption, addPersonalOption, respondSuccess, respondText, parseWithSchema, parseEvidenceTokens, inputError: (message) => new CliInputError("INVALID_INPUT", message) });
   registerPeerCommands(program, { createServices, addJsonOption, addProjectOption, addPersonalOption, respondSuccess });
 
