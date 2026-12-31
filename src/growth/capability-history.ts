@@ -1,3 +1,4 @@
+import { hasDeepLearningEvidence } from "../domain/evidence-resolver.js";
 import { createHash } from "node:crypto";
 import type { CapabilityHistoryEntry, CapabilityRecord } from "../domain/schema.js";
 import { contentFingerprint, type GrowthSnapshot } from "./schema.js";
@@ -42,4 +43,43 @@ export function capabilityHistory(snapshot: GrowthSnapshot, conceptId?: string):
       else if (concept.status === "obsolete") warnings.push("obsolete-concept");
       return { ...entry, warnings };
     });
+}
+
+/** Report evidence available in this snapshot without regrading stored assessments. */
+export function learningEvidence(snapshot: GrowthSnapshot, bounds: { from: string; to: string }, now: Date) {
+  const counts = { historicalRatings: 0, selfAssessments: 0, deepExplanations: 0, transfers: 0,
+    independentTasks: 0, unconfirmed: 0 };
+  const transfers = new Set<string>();
+  const independent = new Set<string>();
+  const explanations = new Set<string>();
+  for (const entry of capabilityHistory(snapshot)) {
+    if (Date.parse(entry.at) < Date.parse(bounds.from) || Date.parse(entry.at) >= Date.parse(bounds.to)) continue;
+    if (entry.kind === "baseline") { counts.historicalRatings++; continue; }
+    if (entry.newLevel === "seen" || entry.newLevel === "understood") { counts.selfAssessments++; continue; }
+    const concept = snapshot.concepts.find(c => c.id === entry.conceptId);
+    if (!concept || entry.warnings.length || !concept.provenance?.sourceProject ||
+        ![snapshot.sourceId, snapshot.projectRoot].includes(concept.provenance.sourceProject)) {
+      counts.unconfirmed++;
+      continue;
+    }
+    let confirmed = false;
+    for (const evidence of entry.evidence) {
+      if (evidence.kind === "independent-task") {
+        const task = snapshot.tasks.find(t => t.id === evidence.taskId);
+        if (entry.newLevel !== "independent" || !entry.input.rationale?.trim() ||
+            evidence.originatingTaskId !== concept.taskId || task?.id === concept.taskId ||
+            task?.status !== "completed" || !task.conceptIds?.includes(concept.id) ||
+            !task.completedAt || Date.parse(task.completedAt) > now.getTime()) continue;
+        independent.add(task.id);
+      } else {
+        const review = snapshot.reviews.find(r => r.id === evidence.reviewId && r.taskId === concept.taskId);
+        if (entry.newLevel !== "explainable" || !evidence.passed || !review || !hasDeepLearningEvidence(review) ||
+            !review.completedAt || Date.parse(review.completedAt) > now.getTime()) continue;
+        (evidence.kind === "transfer" ? transfers : explanations).add(review.id);
+      }
+      confirmed = true;
+    }
+    if (!confirmed) counts.unconfirmed++;
+  }
+  return { ...counts, deepExplanations: explanations.size, transfers: transfers.size, independentTasks: independent.size };
 }

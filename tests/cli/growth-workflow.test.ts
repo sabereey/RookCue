@@ -14,6 +14,10 @@ it('reads empty two-project shared roots without creating files and enforces rep
     roots.push(root);
     const personal = join(root, 'personal');
     for (const project of [join(root, 'a'), join(root, 'b')]) {
+        const dual = ok(['growth', 'report', '--dual', '--project', project, '--personal', personal]);
+        expect(dual).toMatchObject({ schemaVersion: 2, work: { verified: 0 }, learning: { schemaVersion: 1 } });
+        expect(dual.gaps).toContain("no-source-data");
+        expect(ok(['growth', 'report', '--project', project, '--personal', personal]).schemaVersion).toBe(1);
         for (const command of ['quality', 'due', 'history', 'recommend'])
             ok(['growth', command, '--project', project, '--personal', personal]);
         for (const format of [['--format', 'json'], ['--format=json']]) {

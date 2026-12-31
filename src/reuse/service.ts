@@ -81,10 +81,11 @@ function replay(events: ProjectEvent[]) {
   return { seen, operations, chains, unknown, invalid };
 }
 
-export function summarizeReuse(snapshot: GrowthSnapshot, bounds?: { from: string; to: string }) {
+export function summarizeReuse(snapshot: GrowthSnapshot, bounds?: { from: string; to: string }, now?: Date) {
   const inPeriod = (event: ProjectEvent) => !bounds ||
     (Date.parse(event.at) >= Date.parse(bounds.from) && Date.parse(event.at) < Date.parse(bounds.to));
-  const { chains, unknown, invalid } = replay(snapshot.events);
+  const observable = now ? snapshot.events.filter(e => Date.parse(e.at) <= now.getTime()) : snapshot.events;
+  const { chains, unknown, invalid } = replay(observable);
   const counts = { retrieved: 0, applied: 0, verified: 0, failed: 0, inconclusive: 0, stale: 0,
     unknown: unknown.filter(inPeriod).length, crossProjectVerified: 0, originUnknown: 0 };
   const concepts = new Map(snapshot.concepts.map(c => [c.id, c]));
@@ -101,7 +102,7 @@ export function summarizeReuse(snapshot: GrowthSnapshot, bounds?: { from: string
       if (input.outcome !== "helped") { counts[input.outcome]++; continue; }
       counts.verified++;
       const origins = new Set(snapshot.capturedReviews.filter(r => r.taskId === concept.taskId
-        && r.reviewId === concept.reviewId).map(r => r.sourceId));
+        && r.reviewId === concept.reviewId && (!now || Date.parse(r.capturedAt) <= now.getTime())).map(r => r.sourceId));
       if (!snapshot.sourceId || origins.size !== 1) counts.originUnknown++;
       else if (!origins.has(snapshot.sourceId)) counts.crossProjectVerified++;
     }

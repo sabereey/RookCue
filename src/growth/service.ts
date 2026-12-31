@@ -4,7 +4,7 @@ import { capabilityHistory } from "./capability-history.js";
 import { assessQuality } from "./quality.js";
 import { deriveDueQueue, RecallService, type RecallInput } from "./recall.js";
 import { recommendGrowth, type GrowthRecommendationInput } from "./recommendation.js";
-import { buildGrowthReport, type GrowthReportOptions } from "./report.js";
+import { buildDualReport, buildGrowthReport, type GrowthReportOptions } from "./report.js";
 import { GrowthRepository } from "./repository.js";
 
 /** Local orchestration only: pure reads share one consistent snapshot and clock. */
@@ -39,6 +39,11 @@ export class GrowthService {
   async history(conceptId?: string) {
     const { snapshot } = await this.read();
     return capabilityHistory(snapshot, conceptId);
+  }
+
+  async dualReport(options: GrowthReportOptions = {}) {
+    const { snapshot, now } = await this.read();
+    return buildDualReport(snapshot, options, now);
   }
 
   async report(options: GrowthReportOptions = {}) {
