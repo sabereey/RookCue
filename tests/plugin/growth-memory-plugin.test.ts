@@ -122,3 +122,10 @@ it("requires a screened decision-time match, independent opt-in and evidence bef
   expect(skill("SKILL.md")).toContain("reuse tracking");
   expect(skill("references/background-recording.md")).toContain("reuse tracking");
 });
+
+it("keeps human reflection optional and separate from the recorded work", () => {
+  expect(skill("references/background-recording.md")).toContain("快速复盘、自己讲一遍、跳过");
+  expect(skill("references/review-and-approval.md")).toContain("先按你的理解讲讲");
+  expect(skill("references/growth.md")).toContain("--rationale");
+  expect(skill("references/growth.md")).not.toContain("0.1.0-beta.9");
+});

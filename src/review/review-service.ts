@@ -385,15 +385,14 @@ export class ReviewService {
       )
       ?.index;
 
-    if (lastMarkerIndex === undefined) {
-      return review.entries;
-    }
-
-    return review.entries.slice(lastMarkerIndex + 1);
+    // Ignore blank entries in old sessions as well as new ones. A user can
+    // resume and supply a real answer without losing the original question.
+    return review.entries.slice(lastMarkerIndex === undefined ? 0 : lastMarkerIndex + 1)
+      .filter(entry => entry.content.trim().length > 0);
   }
 
   private hasHumanResponse(entries: ReviewEntry[]): boolean {
-    return entries.some((entry) => entry.actor === "human" && entry.kind === "response");
+    return entries.some((entry) => entry.actor === "human" && entry.kind === "response" && entry.content.trim().length > 0);
   }
 
   private hasHumanDecision(entries: ReviewEntry[]): boolean {

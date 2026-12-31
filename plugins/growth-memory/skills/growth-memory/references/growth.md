@@ -5,9 +5,8 @@ Use the resolved launcher from SKILL.md for every command below.
 ## Phase 2 local growth reference
 
 When the available runtime supports `rookcue growth --help` (substitute the
-available alias when needed), use these additional commands. Phase 2 first shipped in Beta7. The current runtime
-and plugin report `0.1.0-beta.9`. Historical beta.5 reported `0.1.0`; for older
-builds that version alone is insufficient, so keep the command-support check.
+available alias when needed), use these additional commands. Probe the
+specific subcommand and flags before use. Version strings alone are insufficient.
 When runtime or growth support is absent, continue ordinary work and briefly
 state the limitation; the agent handles commands without asking the user to run them.
 
@@ -40,7 +39,14 @@ observed quality/due result and retain the same operation ID for retries.
 `growth defer --concept ID --until ISO` and `growth resume --concept ID` require
 the same revision, operation, actor and source flags and actual human choice.
 No recall test means no recall outcome; reading due/report does not record one.
-Human capability assessment remains explicit; no automatic mastery or promotion.
+Human capability assessment remains explicit. Approval or work reuse alone
+cannot establish mastery. Keep seen and understood as human self-assessments.
+For explainable require a completed deep source review with a passed explanation
+or transfer. For independent use another completed practice task started with
+`task start --concept` and the person's own decision and verification result
+in `--rationale`. Do not retrofit links, submit generic agreement or substitute
+AI work. If evidence is missing leave the assessment open. Historical ratings
+describe what was recorded at the time.
 
 After capability state becomes version 2, every device writing it must use a
 Beta7-or-newer runtime with `growth --help` support from this implementation.

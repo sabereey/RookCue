@@ -64,8 +64,10 @@ rookcue review invite --project "$PROJECT_ROOT" --personal "$PERSONAL_ROOT" --ta
 ```
 
 If `ok` and `data.invited` are true, add one short invitation to the normal
-completion message. For example, “这次发现保存前核对版本可以避免覆盖另一个 Agent
-的进度。要花两分钟复盘一下吗？” Otherwise stay quiet. Do not repeat the
+completion message. Offer “这次有个值得回顾的判断。快速复盘、自己讲一遍、跳过，你选哪种？”
+Do not reveal the answer first. A skip or silence ends the invitation without a
+review or grade. For a deep choice get the recommendation and proceed without
+asking for the same choice again. Otherwise stay quiet. Do not repeat the
 invitation when resuming or switching agents. Do not treat the response from this
 command as acceptance of a review. When the user accepts the offered quick review,
 follow [review and approval](review-and-approval.md) and use their actual answers.
