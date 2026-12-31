@@ -2,6 +2,14 @@
 
 English | [简体中文](CHANGELOG_CN.md)
 
+## 0.1.0-beta.13
+
+- Knowledge search now returns only approved lessons. Obsolete lessons remain available by ID for historical inspection.
+- The shared skill can retry with up to two focused synonyms, identifiers, or Chinese/English equivalents when the first search yields no applicable lesson. It checks approval status and applicability before suggesting a result.
+- Installation verification now upgrades from beta.12.
+
+See the [beta.13 release notes](docs/releases/0.1.0-beta.13.md).
+
 ## 0.1.0-beta.12
 
 - Added Claude Code plugin and repository marketplace manifests (`.claude-plugin/marketplace.json` and `plugins/growth-memory/.claude-plugin/plugin.json`), packaged in plugin and source release archives.

@@ -273,6 +273,7 @@ export class PersonalAssetService {
 
     const concepts = await this.repository.listConcepts();
     return concepts
+      .filter((concept) => concept.status === "approved")
       .map((concept) => this.scoreConcept(concept, normalizedQuery))
       .filter((result): result is KnowledgeSearchResult => result !== undefined)
       .sort((left, right) => {
