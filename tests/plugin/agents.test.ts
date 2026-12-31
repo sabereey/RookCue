@@ -4,6 +4,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { inspectWorkspaceRule } from "../../src/project/handoff.js";
+
+it("distinguishes the installed rule from a local edit or unsafe link", async () => {
+  const { user, source } = await fixture();
+  const directory = join(user, ".agents", "rules");
+  const rule = join(directory, "rookcue-recording.md");
+  await mkdir(directory, { recursive: true });
+  await cp(join(source, "references/antigravity-recording-rule.md"), rule);
+  expect(await inspectWorkspaceRule(user)).toBe("matches");
+  await writeFile(rule, "custom");
+  expect(await inspectWorkspaceRule(user)).toBe("custom");
+  await rm(rule);
+  await symlink(join(source, "references/antigravity-recording-rule.md"), rule);
+  expect(await inspectWorkspaceRule(user)).toBe("unknown");
+});
+
 const roots: string[] = [];
 afterEach(async () => { await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
 
@@ -189,7 +205,9 @@ describe("shared agent installation", () => {
     const bin = join(f.user, "bin");
     await mkdir(bin);
     await symlink(process.execPath, join(bin, "node"));
-    await symlink(join(process.cwd(), "dist/src/cli.js"), join(bin, "rookcue"));
+    // A clean tsc build lacks the executable bit that npm sets on an installed bin.
+    const cli = join(process.cwd(), "dist/src/cli.js");
+    await writeFile(join(bin, "rookcue"), "#!/usr/bin/env node\nimport(" + JSON.stringify(cli) + ");\n", { mode: 0o755 });
     const env = { ...f.env, PATH: `${bin}:/usr/bin:/bin` };
     for (const directory of [".codex", ".grok", ".claude", ".gemini/antigravity"]) {
       await mkdir(join(f.user, directory), { recursive: true });

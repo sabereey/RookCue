@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { access, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { Command, CommanderError } from "commander";
 import { z } from "zod";
@@ -57,7 +57,7 @@ import {
   type PersonalVerifyResult,
 } from "./personal/personal-asset-service.js";
 import { ProjectService } from "./project/project-service.js";
-import { readCheckpointHandoff } from "./project/handoff.js";
+import { describeNextAction, inspectWorkspaceRule, readCheckpointHandoff } from "./project/handoff.js";
 import { recommendReview } from "./review/recommendation.js";
 import {
   renderChallengeQuestion,
@@ -928,7 +928,8 @@ async function main(argv = process.argv): Promise<void> {
 
   addJsonOption(addPersonalOption(addProjectOption(program.command("status"))))
     .description("show project and personal growth-memory status")
-    .action(async (options: CommonOptions) => {
+    .option("--explain", "explain recovery, recording and invitation readiness without writing")
+    .action(async (options: CommonOptions & { explain?: boolean }) => {
       const services = createServices(options.project, options.personal);
       const state = await services.projectRepository.readState();
       const concepts = await services.personalRepository.listConcepts();
@@ -965,7 +966,32 @@ async function main(argv = process.argv): Promise<void> {
         },
       };
 
-      respondText(Boolean(options.json), status, renderStatus(status));
+      if (!options.explain) return respondText(Boolean(options.json), status, renderStatus(status));
+      const task = activeTask ?? (await services.projectRepository.listTasks())
+        .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+      const claim = (await services.projectRepository.readEvents()).reverse().find(event => event.type === "review-invited");
+      const explanation = {
+        taskId: task?.id ?? null,
+        lifecycle: task?.status ?? "none",
+        nextAction: describeNextAction(task, status.handoff ?? undefined),
+        recording: (await services.projectRepository.readRecording()).enabled,
+        invitation: task ? (await services.reviewService.invitationReadiness(task.id)).reason : "no-task",
+        lastClaimTaskId: claim?.taskId ?? null,
+        rule: await inspectWorkspaceRule(dirname(services.paths.project.base)),
+        activation: "unknown",
+      };
+      respondText(Boolean(options.json), { ...status, explanation }, [
+        renderStatus(status),
+        "- Lifecycle: " + explanation.lifecycle,
+        "- Next action: " + explanation.nextAction + " (respect explicit pauses)",
+        ...(status.handoff?.requiredTools ?? []).map(t => "- Required tool: " + t),
+        ...(status.handoff?.artifacts ?? []).map(a => "- Artifact: " + a),
+        ...(status.handoff?.constraints ?? []).map(c => "- Constraint: " + c),
+        "- Project recording: " + (explanation.recording ? "enabled" : "disabled"),
+        "- Invitation: " + explanation.invitation,
+        "- Last claim (display and acceptance unknown): " + (explanation.lastClaimTaskId ?? "none"),
+        "- Antigravity rule: " + explanation.rule + " (activation unknown)",
+      ].join("\n"));
     });
 
   registerGrowthCommands(program, { createServices, addJsonOption, addProjectOption, addPersonalOption, respondSuccess, respondText, parseWithSchema, parseEvidenceTokens, inputError: (message) => new CliInputError("INVALID_INPUT", message) });

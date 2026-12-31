@@ -25,7 +25,10 @@ it("offers a quick review once across processes after an opted-in task closes wi
   const complete = (id: string) => run(["task", "complete", "--task", id, "--summary", "Verified outcome"]);
   const evidence = (id: string) => run(["task", "event", "--task", id, "--type", "test-result", "--summary", "A stale worker could overwrite fresh output until the save checked its revision", "--evidence", `task:${id}`]);
 
+  const explain = () => run(["status", "--explain"]);
   try {
+    expect((await explain()).explanation).toMatchObject({ lifecycle: "none", nextAction: "none", rule: "absent", activation: "unknown" });
+    expect(await readdir(root)).toEqual([]);
     expect(await run(recording("status"))).toMatchObject({ enabled: false });
     expect(await run(recording("disable"))).toMatchObject({ enabled: false });
     expect(await readdir(root)).toEqual([]);
@@ -45,7 +48,9 @@ it("offers a quick review once across processes after an opted-in task closes wi
       completedWork: [], artifacts: [], constraints: [], requiredTools: [],
     } })]);
     expect(await run(invitation())).toMatchObject({ invited: false, reason: "task-open" });
+    expect((await explain()).explanation).toMatchObject({ lifecycle: "active", nextAction: "await-user", invitation: "task-open" });
     await complete(task.id);
+    expect((await explain()).explanation).toMatchObject({ lifecycle: "completed", nextAction: "none", invitation: "needs-lesson-check" });
     expect(await run(invitation(task.id, "", ""))).toMatchObject({ invited: false, reason: "no-lesson" });
     expect(await run(invitation(task.id, "unknown-event"))).toMatchObject({ invited: false, reason: "no-lesson" });
     const routineEvent = await run(["task", "event", "--task", task.id, "--type", "task-completed", "--summary", "Routine completion", "--evidence", `task:${task.id}`]);
@@ -56,6 +61,8 @@ it("offers a quick review once across processes after an opted-in task closes wi
     ]);
     expect(results.find(result => !result.invited)).toMatchObject({ reason: "already-invited" });
     expect(await run(invitation())).toMatchObject({ invited: false, reason: "already-invited" });
+    expect((await explain()).explanation).toMatchObject({ invitation: "already-invited", lastClaimTaskId: task.id });
+    expect(await run(["status"])).not.toHaveProperty("explanation");
     expect(await run(["status"])).toMatchObject({ latestReview: null });
     expect(await readdir(root)).toEqual(["project"]);
 
