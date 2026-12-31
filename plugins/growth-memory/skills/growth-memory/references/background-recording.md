@@ -45,6 +45,10 @@ asked to leave open.
 
 ## At actual completion
 
+Project recording and reuse tracking have separate scopes. An enabled tracking
+setting alone does not authorize task recording. Follow the [reuse steps](lookup-and-recovery.md#optional-reuse-tracking)
+only within authorized work. A reuse receipt alone cannot justify an invitation.
+
 After `task complete` succeeds on the current task, evaluate whether there is a
 specific lesson worth using again, such as a verified fix for a recurring failure
 or a decision with a concrete trade-off. If the user declined review, the task was

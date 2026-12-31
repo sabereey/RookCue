@@ -31,12 +31,47 @@ or review. Use provenance when more detail is needed. For automatic task-start
 retrieval, no relevant match means no interruption. For an explicit lookup,
 report no match without inventing experience. These reads never need `init`.
 
+## Optional reuse tracking
+
+A lookup or recovery request stays read-only. Check `rookcue reuse --help` first.
+For an authorized active task, check `rookcue reuse tracking status`. Pass
+`--project "$PROJECT_ROOT" --personal "$PERSONAL_ROOT" --json` to every command.
+Explain that project readers can see the linked lesson and event IDs. Only an
+explicit project opt-in allows `reuse tracking enable`. Honor withdrawal with
+`reuse tracking disable`. Leave tracking off by default and respect any refusal.
+An older runtime, read-only project, missing tool or absent permission must
+never block the work. Do not claim a check ran if it could not run.
+
+1. Before deciding, check the best single match with show and provenance.
+   Skip obsolete, unrelated, untraceable or opposite-boundary results, even
+   on an exact word match. For two writers, a version check may fit. For
+   static single-writer output, stay quiet. Never backfill after a decision.
+2. Only when both permissions apply, read `reuse inspect --concept "$CONCEPT_ID"`.
+   For an approved match from another task use `reuse record --input '<JSON>'`
+   with taskId, conceptId, revision and a fresh opaque operationId for each
+   stage. Retry only the identical payload with the same operationId. Never
+   store queries, paths, lesson text or transcripts in IDs.
+3. Set stage to `retrieved` for a screened match. After acting, record a
+   normal task event of type `design-decision` or `lesson-check`. For stage
+   `applied` add previousId from the retrieval receipt and actionEventId from
+   that later event in this task. A suggestion alone does not count.
+4. Once a later `test-result` or `manual-result` exists in this task, record
+   stage `verified` with previousId from the application receipt, resultEventId
+   and outcome `helped`, `failed` or `inconclusive` before task completion.
+   Stop on a stale or missing source warning. Report uncertainty. A recorded
+   association cannot prove prevention, personal mastery or approval.
+
 ## Continue previous work
 
 ```bash
 rookcue context show --project "$PROJECT_ROOT" --json
 rookcue status --project "$PROJECT_ROOT" --personal "$PERSONAL_ROOT" --json
 ```
+
+If supported, `status --explain` separates recording, last invitation claim
+and recovery state. A claim cannot prove display or acceptance. Honor an
+explicit pause even when the next action says resume. Inspect legacy snapshots
+and report blocked tools without retrying unrequested work.
 
 Read `activeTask`, `latestCheckpoint`, `working`, and `latestReview`. Summarize:
 task title, observed progress, blocker, next step, and any pending human decision.
