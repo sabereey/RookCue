@@ -1652,6 +1652,9 @@ async function main(argv = process.argv): Promise<void> {
         const services = createServices(options.project, options.personal);
         const current = await services.projectRepository.readReview(options.review);
         assertPhase(current.phase, "transfer", options.review);
+        if (!options.text.trim()) {
+          throw new DomainError("TRANSFER_ANSWER_REQUIRED", "Wait for the person's own transfer answer.");
+        }
         const template = options.template
           ? parseWithSchema(
               reviewTemplateIdSchema,

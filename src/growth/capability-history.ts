@@ -53,13 +53,22 @@ export function learningEvidence(snapshot: GrowthSnapshot, bounds: { from: strin
   const independent = new Set<string>();
   const explanations = new Set<string>();
   for (const entry of capabilityHistory(snapshot)) {
-    if (Date.parse(entry.at) < Date.parse(bounds.from) || Date.parse(entry.at) >= Date.parse(bounds.to)) continue;
-    if (entry.kind === "baseline") { counts.historicalRatings++; continue; }
-    if (entry.newLevel === "seen" || entry.newLevel === "understood") { counts.selfAssessments++; continue; }
+    const inPeriod = (at: string) => Date.parse(at) >= Date.parse(bounds.from) && Date.parse(at) < Date.parse(bounds.to);
+    if (Date.parse(entry.at) > now.getTime()) continue;
+    if (entry.kind === "baseline") { if (inPeriod(entry.at)) counts.historicalRatings++; continue; }
+    if (entry.newLevel === "seen" || entry.newLevel === "understood") {
+      if (inPeriod(entry.at)) counts.selfAssessments++;
+      continue;
+    }
     const concept = snapshot.concepts.find(c => c.id === entry.conceptId);
-    if (!concept || entry.warnings.length || !concept.provenance?.sourceProject ||
-        ![snapshot.sourceId, snapshot.projectRoot].includes(concept.provenance.sourceProject)) {
-      counts.unconfirmed++;
+    const provenance = concept?.provenance;
+    const original = snapshot.reviews.find(r => r.id === concept?.reviewId && r.taskId === concept?.taskId);
+    if (!concept || entry.warnings.length || !provenance?.sourceProject ||
+        provenance.taskId !== concept.taskId || provenance.reviewId !== concept.reviewId ||
+        ![snapshot.sourceId, snapshot.projectRoot].includes(provenance.sourceProject) ||
+        !snapshot.tasks.some(t => t.id === concept.taskId) ||
+        original?.status !== "completed" || original.phase !== "complete") {
+      if (inPeriod(entry.at)) counts.unconfirmed++;
       continue;
     }
     let confirmed = false;
@@ -70,16 +79,16 @@ export function learningEvidence(snapshot: GrowthSnapshot, bounds: { from: strin
             evidence.originatingTaskId !== concept.taskId || task?.id === concept.taskId ||
             task?.status !== "completed" || !task.conceptIds?.includes(concept.id) ||
             !task.completedAt || Date.parse(task.completedAt) > now.getTime()) continue;
-        independent.add(task.id);
+        if (inPeriod(task.completedAt)) independent.add(task.id);
       } else {
         const review = snapshot.reviews.find(r => r.id === evidence.reviewId && r.taskId === concept.taskId);
         if (entry.newLevel !== "explainable" || !evidence.passed || !review || !hasDeepLearningEvidence(review) ||
             !review.completedAt || Date.parse(review.completedAt) > now.getTime()) continue;
-        (evidence.kind === "transfer" ? transfers : explanations).add(review.id);
+        if (inPeriod(review.completedAt)) (evidence.kind === "transfer" ? transfers : explanations).add(review.id);
       }
       confirmed = true;
     }
-    if (!confirmed) counts.unconfirmed++;
+    if (!confirmed && inPeriod(entry.at)) counts.unconfirmed++;
   }
   return { ...counts, deepExplanations: explanations.size, transfers: transfers.size, independentTasks: independent.size };
 }

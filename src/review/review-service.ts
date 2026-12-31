@@ -1,3 +1,4 @@
+import { hasReviewContent } from "./templates.js";
 import { z } from "zod";
 
 import { DomainError } from "../domain/errors.js";
@@ -388,7 +389,7 @@ export class ReviewService {
     // Ignore blank entries in old sessions as well as new ones. A user can
     // resume and supply a real answer without losing the original question.
     return review.entries.slice(lastMarkerIndex === undefined ? 0 : lastMarkerIndex + 1)
-      .filter(entry => entry.content.trim().length > 0);
+      .filter(hasReviewContent);
   }
 
   private hasHumanResponse(entries: ReviewEntry[]): boolean {

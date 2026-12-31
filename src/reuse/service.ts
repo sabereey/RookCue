@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { DomainError } from "../domain/errors.js";
-import { projectEventSchema, restrictedIdSchema, type ConceptRecord, type ProjectEvent } from "../domain/schema.js";
+import { candidateDigest } from "../personal/candidate-identity.js";
+import { projectEventSchema, type KnowledgeDecisionReceipt, restrictedIdSchema, type ConceptRecord, type ProjectEvent } from "../domain/schema.js";
 import { contentEpoch } from "../growth/content-epoch.js";
 import { GrowthRepository } from "../growth/repository.js";
 import { contentFingerprint, type GrowthSnapshot } from "../growth/schema.js";
@@ -20,6 +21,20 @@ export function reuseRevision(concept: ConceptRecord): string {
   return createHash("sha256").update(JSON.stringify([
     contentFingerprint(concept), changes.length, epoch.revised ? epoch.changedAt : "initial",
   ])).digest("hex");
+}
+
+function approvedForReuse(concept: ConceptRecord, receipts: KnowledgeDecisionReceipt[]) {
+  if (concept.status !== "approved") return false;
+  const provenance = concept.provenance;
+  if (!provenance?.decisionReceiptId) {
+    // Legacy records lack digests. Do not extend their approval to revised wording.
+    const original = concept.history[0] ?? concept;
+    return original.principle === concept.principle && original.boundary === concept.boundary;
+  }
+  const latest = receipts.filter(r => r.candidateId === concept.id).at(-1);
+  return provenance.candidateId === concept.id && provenance.reviewId === concept.reviewId &&
+    provenance.taskId === concept.taskId && latest?.id === provenance.decisionReceiptId &&
+    latest.decision === "approve" && latest.candidateDigest === candidateDigest({ ...concept, status: "approved" });
 }
 
 function key(input: ReuseInput) {
@@ -96,7 +111,7 @@ export function summarizeReuse(snapshot: GrowthSnapshot, bounds?: { from: string
     const { taskId, conceptId, revision } = chain[0]!.input;
     const concept = concepts.get(conceptId);
     if (!tasks.has(taskId) || !concept || concept.taskId === taskId) { counts.unknown++; continue; }
-    if (concept.status !== "approved" || revision !== reuseRevision(concept)) { counts.stale++; continue; }
+    if (!approvedForReuse(concept, snapshot.decisionReceipts) || revision !== reuseRevision(concept)) { counts.stale++; continue; }
     for (const { input } of selected) {
       if (input.stage !== "verified") { counts[input.stage]++; continue; }
       if (input.outcome !== "helped") { counts[input.outcome]++; continue; }
@@ -132,9 +147,18 @@ export class ReuseService {
     return this.personal.readConcept(id);
   }
 
+  private async approved(concept: ConceptRecord) {
+    if (!concept.provenance?.decisionReceiptId) return approvedForReuse(concept, []);
+    if (concept.id !== concept.reviewId + "-candidate-" + concept.ordinal) return false;
+    const root = this.personal.paths.personal;
+    await assertSafePath(join(root.reviews, concept.reviewId + ".decisions.jsonl"), "file", root.base);
+    return approvedForReuse(concept, await this.personal.readDecisionReceipts(concept.id));
+  }
+
   async inspect(conceptId: string) {
     const concept = await this.concept(restrictedIdSchema.parse(conceptId));
-    return { conceptId, revision: reuseRevision(concept), status: concept.status };
+    const status = concept.status === "obsolete" ? "obsolete" : await this.approved(concept) ? "approved" : "needs-approval";
+    return { conceptId, revision: reuseRevision(concept), status };
   }
 
   private async requireEnabled() {
@@ -163,7 +187,7 @@ export class ReuseService {
       }
       validateNext(input, log.chains.get(key(input)) ?? [], log.seen);
       const concept = await this.concept(input.conceptId);
-      if (concept.status !== "approved" || concept.taskId === input.taskId || reuseRevision(concept) !== input.revision) {
+      if (!await this.approved(concept) || concept.taskId === input.taskId || reuseRevision(concept) !== input.revision) {
         throw new DomainError("REUSE_STALE", "Use a current approved lesson from a different task.");
       }
       const event = projectEventSchema.parse({

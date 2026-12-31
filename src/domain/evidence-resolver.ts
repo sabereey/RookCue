@@ -1,3 +1,4 @@
+import { hasReviewContent } from "../review/templates.js";
 import { DomainError } from "./errors.js";
 import type {
   CapabilityEvidence,
@@ -17,7 +18,7 @@ export function hasDeepLearningEvidence(review: ReviewSession): boolean {
     if (entry.actor === "system" && entry.kind === "decision" && entry.content.startsWith("__phase__:")) {
       if (entry.content !== "__phase__:" + phases[groups.length]) return false;
       groups.push([]);
-    } else if (entry.content.trim()) {
+    } else if (hasReviewContent(entry)) {
       groups.at(-1)?.push(entry);
     }
   }

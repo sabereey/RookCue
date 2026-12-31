@@ -42,11 +42,14 @@ explicit project opt-in allows `reuse tracking enable`. Honor withdrawal with
 An older runtime, read-only project, missing tool or absent permission must
 never block the work. Do not claim a check ran if it could not run.
 
-1. Before deciding, check the best single match with show and provenance.
+1. Before deciding, use `reuse inspect --concept "$CONCEPT_ID"` when available.
+   Check the best single match with show and provenance. Skip a needs-approval
+   result. Never extend an old approval to changed wording.
    Skip obsolete, unrelated, untraceable or opposite-boundary results, even
    on an exact word match. For two writers, a version check may fit. For
    static single-writer output, stay quiet. Never backfill after a decision.
 2. Only when both permissions apply, read `reuse inspect --concept "$CONCEPT_ID"`.
+   Stop and screen again if the revision changed during the check.
    For an approved match from another task use `reuse record --input '<JSON>'`
    with taskId, conceptId, revision and a fresh opaque operationId for each
    stage. Retry only the identical payload with the same operationId. Never

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile, appendFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { mkdir, readFile, rename, rm, writeFile, open } from "node:fs/promises";
 import { dirname } from "node:path";
 import { z } from "zod";
 
@@ -86,7 +87,17 @@ export async function readJson<TSchema extends z.ZodTypeAny>(
 
 export async function appendJsonLine<T>(filePath: string, value: T): Promise<void> {
   await ensureParentDirectory(filePath);
-  await appendFile(filePath, `${JSON.stringify(value)}\n`, "utf8");
+  // Writers hold the root lock. A valid last record may lack a trailing LF.
+  const file = await open(filePath, constants.O_RDWR | constants.O_CREAT | constants.O_APPEND | constants.O_NOFOLLOW);
+  try {
+    const { size } = await file.stat();
+    const tail = Buffer.alloc(1);
+    if (size) await file.read(tail, 0, 1, size - 1);
+    const separator = size && tail[0] !== 10 ? "\n" : "";
+    await file.appendFile(separator + JSON.stringify(value) + "\n", "utf8");
+  } finally {
+    await file.close();
+  }
 }
 
 export async function readJsonLines<TSchema extends z.ZodTypeAny>(

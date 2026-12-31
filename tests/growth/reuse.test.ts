@@ -1,7 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { appendFile, readFile } from "node:fs/promises";
+import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { conceptRecordSchema } from "../../src/domain/schema.js";
 import { ReuseService, reuseRevision } from "../../src/reuse/service.js";
+import { candidateDigest } from "../../src/personal/candidate-identity.js";
 import { portableConcept } from "../fixtures/growth-assets.js";
 import { cleanupFixtures, fixture, task } from "./fixtures.js";
 
@@ -75,4 +76,30 @@ it("warns on concurrent retirement, excludes historical bare events and refuses 
   const before = await readFile(paths.project.events);
   await expect(reuse.record(get)).rejects.toThrow();
   expect(await readFile(paths.project.events)).toEqual(before);
+});
+
+it("separates a valid final JSON object without a newline from the next receipt", async () => {
+  const { reuse, get, paths, project } = await prepare();
+  await reuse.tracking("enable");
+  const raw = await readFile(paths.project.events, "utf8");
+  await writeFile(paths.project.events, raw.trimEnd());
+  const receipt = await reuse.record(get);
+  expect((await project.readEvents()).at(-1)).toEqual(receipt);
+});
+
+it("checks the exact approval receipt when screening a revised lesson", async () => {
+  const { reuse, get, personal } = await prepare();
+  await reuse.tracking("enable");
+  const id = "review-candidate-1";
+  const original = { ...concept, id, provenance: { candidateId: id, taskId: concept.taskId,
+    reviewId: concept.reviewId, sourceSummary: "test", evidenceRefs: [], decisionReceiptId: "receipt" } };
+  await personal.appendDecisionReceipt({ id: "receipt", candidateId: id, actor: "human", decision: "approve",
+    source: "test", at: concept.reviewedAt, candidateDigest: candidateDigest({ ...original, status: "approved" }) });
+  await personal.saveConcept({ ...original, confidence: 0.4 });
+  expect((await reuse.inspect(id)).status).toBe("approved");
+  const changed = { ...original, boundary: "different audience" };
+  await personal.saveConcept(changed);
+  await expect(reuse.record({ ...get, conceptId: id, revision: reuseRevision(changed) }))
+    .rejects.toMatchObject({ code: "REUSE_STALE" });
+  expect((await reuse.inspect(id)).status).toBe("needs-approval");
 });

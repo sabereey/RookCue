@@ -6,6 +6,9 @@ import { capabilityRecordSchema, capabilityStateSchema, type CapabilityEvidence,
 import { KnowledgeService } from "../../src/personal/knowledge-service.js";
 import { PersonalRepository } from "../../src/storage/personal-repository.js";
 import { GrowthRepository } from "../../src/growth/repository.js";
+import { buildDualReport } from "../../src/growth/report.js";
+import { hasDeepLearningEvidence } from "../../src/domain/evidence-resolver.js";
+import { renderTransferAnswer } from "../../src/review/templates.js";
 import { capabilityHistory } from "../../src/growth/capability-history.js";
 import { cleanupFixtures, fixture, review, task } from "./fixtures.js";
 
@@ -214,4 +217,43 @@ describe("atomic capability history", () => {
     await expect(f.service.updateCapability(f.concept.id, { level: "seen", evidence: a })).rejects.toMatchObject({ code: "UNSAFE_PATH" });
     expect(JSON.parse(await readFile(outside, "utf8"))).toEqual(legacy());
   });
+});
+
+it("excludes template scaffolding and cannot confirm an assessment without its source task", async () => {
+  const f = await setup();
+  await f.service.updateCapability(f.concept.id, { level: "explainable", evidence: b });
+  const snapshot = await f.growth.readSnapshot();
+  snapshot.concepts[0]!.provenance = { sourceProject: snapshot.projectRoot, sourceSummary: "synthetic",
+    taskId: "task-1", reviewId: "review-1", candidateId: "candidate", evidenceRefs: [] };
+  const source = snapshot.reviews[0]!;
+  source.completedAt = at;
+  const report = () => buildDualReport(snapshot, {}, new Date("2026-10-29T00:00:00Z"));
+  expect(report().learning.practice.transfers).toBe(1);
+  snapshot.tasks = [];
+  expect(report().learning.practice).toMatchObject({ transfers: 0, unconfirmed: 1 });
+  expect(report().gaps).toContain("missing-source");
+});
+
+it("does not credit a historical blank answer rendered inside an otherwise complete template", async () => {
+  const f = await setup();
+  const source = (await f.growth.readSnapshot()).reviews[0]!;
+  for (const templateId of ["aar", "feynman", "five-whys", "kpt"] as const) {
+    Object.assign(source.entries.at(-1)!, { templateId, content: renderTransferAnswer(templateId, " \n  ") });
+    expect(hasDeepLearningEvidence(source)).toBe(false);
+  }
+});
+
+it("keeps a repeated assessment in history without re-counting the same review in another week", async () => {
+  const f = await setup();
+  await f.service.updateCapability(f.concept.id, { level: "explainable", evidence: b });
+  f.setTime("2026-11-04T09:00:00Z");
+  await f.service.updateCapability(f.concept.id, { level: "understood", evidence: a });
+  await f.service.updateCapability(f.concept.id, { level: "explainable", evidence: b });
+  const snapshot = await f.growth.readSnapshot();
+  snapshot.concepts[0]!.provenance = { sourceProject: snapshot.projectRoot, sourceSummary: "synthetic",
+    taskId: "task-1", reviewId: "review-1", candidateId: "candidate", evidenceRefs: [] };
+  snapshot.reviews[0]!.completedAt = at;
+  const dual = buildDualReport(snapshot, {}, new Date("2026-11-05T00:00:00Z"));
+  expect(dual.learning.counts.capabilityTransitions).toBe(2);
+  expect(dual.learning.practice.transfers).toBe(0);
 });

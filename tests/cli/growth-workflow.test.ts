@@ -62,6 +62,10 @@ it('completes human review/promotion, cross-project capture, voluntary feedback 
         for (const phase of ['context', 'reconstruct', 'challenge', 'correct', 'transfer']) {
             if (phase === 'challenge')
                 local(project, ['review', 'question', '--review', review.id, '--template', 'five-whys', '--text', 'Why this fixture?']);
+            if (phase === 'transfer') {
+                const blank = run(['review', 'transfer', '--project', project, '--review', review.id, '--template', 'aar', '--text', '  ', '--json']);
+                expect(JSON.parse(blank.stdout)).toMatchObject({ok:false, error:{code:"TRANSFER_ANSWER_REQUIRED"}});
+            }
             if (phase === 'transfer')
                 local(project, ['review', 'transfer', '--review', review.id, '--template', 'feynman', '--text', 'Explain fixture evidence simply', '--evidence', `task:${task.id}`]);
             else if (phase === 'correct')
