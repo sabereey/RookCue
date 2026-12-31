@@ -427,7 +427,7 @@ export class KnowledgeService {
         : join(this.projectRepository.paths.project.reviews, `${evidence.reviewId}.json`);
       await assertSafePath(path, "file", dirname(this.projectRepository.paths.project.base));
     }
-    await this.evidenceResolver.resolveCapability(concept, parsedInput.evidence);
+    await this.evidenceResolver.assertLearningEvidence(parsedInput.level, concept, parsedInput.evidence, parsedInput.rationale);
     this.assertCapabilityEvidence(concept, parsedInput.level, parsedInput.evidence);
 
     const fingerprint = contentFingerprint(concept);

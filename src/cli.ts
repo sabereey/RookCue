@@ -1902,9 +1902,9 @@ async function main(argv = process.argv): Promise<void> {
   const capability = program.command("capability").description("capability commands");
 
   addJsonOption(addPersonalOption(addProjectOption(capability.command("update"))))
-    .description("update capability evidence for a concept")
+    .description("assess a lesson: explainable requires a deep review, independent requires a separate completed task started with --concept")
     .option("--operation <id>", "stable retry identity")
-    .option("--rationale <text>", "human rationale")
+    .option("--rationale <text>", "your own decision and verification result (required for independent)")
     .requiredOption("--concept <id>", "concept id")
     .requiredOption("--level <level>", "seen|understood|explainable|independent")
     .requiredOption("--evidence <json...>", "capability evidence JSON")

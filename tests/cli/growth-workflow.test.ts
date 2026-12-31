@@ -152,6 +152,9 @@ it('preserves persisted v1 bytes on reads and explicitly upgrades once with port
  expect(baseline[0].contentFingerprint).toBeUndefined();
  expect(await readFile(join(personal,'capabilities.json'),'utf8')).toBe(legacy);
  const update=['capability','update','--concept','c','--level','understood','--operation','legacy-upgrade','--rationale','Synthetic human requested assessment','--evidence',JSON.stringify(record.evidence[0])];
+ const quick = run([...update.map(v=>v==='understood'?'explainable':v),'--project',project,'--personal',personal,'--json']);
+ expect(JSON.parse(quick.stdout)).toMatchObject({ok:false,error:{code:'DEEP_EXPLANATION_REQUIRED'}});
+ expect(await readFile(join(personal,'capabilities.json'),'utf8')).toBe(legacy);
  const assessed=cli(update); expect(assessed.level).toBe('understood');
  const bytes=await readFile(join(personal,'capabilities.json'),'utf8');
  expect(JSON.parse(bytes)).toMatchObject({version:2,history:[{kind:'baseline',returnedRecord:record},{kind:'transition',operationId:'legacy-upgrade',input:{rationale:'Synthetic human requested assessment'}}]});

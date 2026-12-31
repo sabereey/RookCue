@@ -17,10 +17,23 @@ async function setup(makePersonal?: (f: Awaited<ReturnType<typeof fixture>>) => 
   const f = await fixture();
   const personal = makePersonal?.(f) ?? f.personal;
   await f.project.saveTask(task());
-  await f.project.saveReview({ ...review(), entries: [
-    { id: "entry-1", actor: "human", kind: "response", content: "A synthetic explanation", at, evidence: [] },
-    { id: "entry-2", actor: "human", kind: "transfer-answer", content: "A synthetic transfer", at, evidence: [] },
-  ] });
+  const entries: ReturnType<typeof review>["entries"] = [];
+  function add(actor: "human" | "ai" | "system", kind: typeof entries[number]["kind"], content: string) {
+    entries.push({ id: "entry-" + entries.length, actor, kind, content, at,
+      evidence: kind === "correction" ? [{kind:"task", id:"task-1"}] : [] });
+  }
+  add("system", "decision", "__phase__:context");
+  add("human", "decision", "Deep");
+  add("system", "decision", "__phase__:reconstruct");
+  add("human", "response", "A synthetic explanation");
+  add("system", "decision", "__phase__:challenge");
+  add("ai", "question", "How do you verify it?");
+  add("human", "response", "Read the original evidence.");
+  add("system", "decision", "__phase__:correct");
+  add("ai", "correction", "Check the source task too.");
+  add("system", "decision", "__phase__:transfer");
+  add("human", "transfer-answer", "A synthetic transfer");
+  await f.project.saveReview({ ...review(), level: "deep", entries });
   const concept: ConceptRecord = { id: conceptId, reviewId: "review-1", taskId: "task-1", ordinal: 1, principle: "Preserve proof", boundary: "Within reviewed tasks", evidence: [{ kind: "task", id: "task-1" }], status: "approved", confidence: .8, reviewedAt: at, history: [] };
   await personal.saveConcept(concept);
   let generated = 0;

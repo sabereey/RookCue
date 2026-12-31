@@ -448,6 +448,28 @@ describe("personal/knowledge-service", () => {
     ).resolves.toMatchObject({ level: "explainable" });
   });
 
+  it("rejects an unlinked task and requires a human rationale for a linked application", async () => {
+    const { projectService, knowledgeService, review, task } = await createCompletedReview();
+    const concept = await promoteCandidate(knowledgeService, review);
+    await projectService.completeTask(task.id, "Reviewed");
+    const other = await projectService.startTask({ title: "Footer edit", goal: "Add attribution" });
+    await projectService.completeTask(other.id, "Updated");
+    const assess = (taskId: string, rationale?: string) => knowledgeService.updateCapability(concept.id, {
+      level: "independent", operationId: "application-1",
+      ...(rationale === undefined ? {} : { rationale }),
+      evidence: [{ kind: "independent-task", taskId, originatingTaskId: task.id }],
+    });
+    await expect(assess(other.id)).rejects.toMatchObject({ code: "APPLICATION_LINK_REQUIRED" });
+    const linked = await projectService.startTask({ title: "Reproduce", goal: "Check provenance", conceptIds: [concept.id] });
+    await projectService.completeTask(linked.id, "Checked");
+    await expect(assess(linked.id, "  ")).rejects.toMatchObject({ code: "HUMAN_RATIONALE_REQUIRED" });
+    const rationale = "I traced a lesson through its evidence and verified its original test.";
+    const record = await assess(linked.id, rationale);
+    expect(record.level).toBe("independent");
+    await expect(assess(linked.id, rationale)).resolves.toEqual(record);
+    await expect(assess(linked.id, "Changed")).rejects.toMatchObject({ code: "CAPABILITY_OPERATION_CONFLICT" });
+  });
+
   it("requires an independent task before reaching independent capability", async () => {
     const { knowledgeService, review, task } = await createCompletedReview();
     const concept = await promoteCandidate(knowledgeService, review);
