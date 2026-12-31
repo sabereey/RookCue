@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readdir } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { conceptRecordSchema } from "../../src/domain/schema.js";
@@ -65,3 +65,44 @@ it("connects two isolated projects through a shared lesson and a real stale-writ
   expect(search("lost updates")).toHaveLength(1);
   expect(run("reuse", "summary").retrieved).toBe(1);
 });
+
+it("keeps screened-out and retrospective lookups read-only across fresh CLI sessions", async () => {
+  const { root, project, personal } = await fixture();
+  await project.saveTask(task("task"));
+  await project.saveReview(review("review", "task"));
+  await personal.saveConcept(conceptRecordSchema.parse({
+    ...portableConcept, principle: "用条件写入防止并发覆盖 (compareAndSet)",
+    boundary: "Shared records with multiple writers only",
+  }));
+  await personal.saveConcept(conceptRecordSchema.parse({
+    ...portableConcept, id: "old", principle: "旧的并发覆盖方案", status: "obsolete",
+  }));
+  const run = (...args: string[]) => cli(root, args, "export");
+  const search = (phrase: string) => run("knowledge", "search", "--query", phrase, "--limit", "3");
+  const target = run("task", "start", "--title", "Static export", "--goal", "One writer generates a static file");
+  run("reuse", "tracking", "enable");
+  const log = join(root, "export", ".growth-memory", "events", "events.jsonl");
+  const before = await readFile(log);
+  // Retry terms are supplied by this fixture, as an agent would supply them.
+  // The CLI exposes the boundary. The host decides whether it fits the actual work.
+  expect(search("写入冲突")).toEqual([]);
+  expect(search("并发覆盖")).toMatchObject([{ id: "c" }]);
+  expect(search("conditional write")).toEqual([]);
+  expect(search("条件写入")).toMatchObject([{ id: "c" }]);
+  expect(search("compareAndSet")).toMatchObject([{ id: "c" }]);
+  expect(search("unrelated login timeout")).toEqual([]);
+  expect(run("knowledge", "show", "--concept", "c").boundary).toBe("Shared records with multiple writers only");
+  expect(run("reuse", "inspect", "--concept", "old").status).toBe("obsolete");
+  expect(run("context", "show").activeTask.goal).toBe("One writer generates a static file");
+  expect(await readFile(log)).toEqual(before);
+  run("task", "complete", "--task", target.id, "--summary", "Static file exported");
+  const closed = await readFile(log);
+  expect(search("compareAndSet")).toHaveLength(1);
+  const { revision } = run("reuse", "inspect", "--concept", "c");
+  const attempt = spawnSync(process.execPath, ["dist/src/cli.js", "reuse", "record", "--input",
+    JSON.stringify({ taskId: target.id, conceptId: "c", operationId: "late", revision, stage: "retrieved" }),
+    "--project", join(root, "export"), "--personal", join(root, "personal"), "--json"], { encoding: "utf8" });
+  expect(JSON.parse(attempt.stdout)).toMatchObject({ ok: false, error: { code: "REUSE_TASK_INACTIVE" } });
+  expect(run("reuse", "summary")).toMatchObject({ retrieved: 0, applied: 0, verified: 0 });
+  expect(await readFile(log)).toEqual(closed);
+}, 30000);
