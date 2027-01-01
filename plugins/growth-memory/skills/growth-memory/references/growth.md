@@ -59,4 +59,10 @@ the whole prior backup to a separate root; never discard v2 fields.
 Old beta writers reject v2. Updating this source guide does not update installed
 runtime/plugin caches.
 
+## Optional dual report
 
+Probe `growth report --help` before using `--dual`. With support, read
+`growth report --dual --period week --json` with both roots. Separate
+screened, applied and helped chains from human recall and practice.
+Mention stale, unconfirmed or missing evidence. Otherwise use the existing
+report and leave work reuse unknown. Never manufacture a recall from a read.

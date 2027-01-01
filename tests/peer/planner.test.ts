@@ -196,3 +196,12 @@ describe('planner boundary validation and deterministic digests', () => {
     expect(() => validatePeerPlan({ ...original, unexpected: true })).toThrow();
   });
 });
+
+it("keeps independent feedback conflicts explicit and refuses project tracking data", () => {
+  const path = "growth/observations/op.json";
+  const result = plan([asset(path, B)], [asset(path, C)], baseline({ [path]: A }));
+  expect(result.conflicts).toMatchObject([{ path, reason: "edit/edit", resolution: null }]);
+  for (const local of ["reuse-settings.json", "events.jsonl", ".growth-memory/reuse-settings.json"]) {
+    expect(() => plan([asset(local)], [])).toThrow();
+  }
+});

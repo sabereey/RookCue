@@ -2,6 +2,15 @@
 
 English | [简体中文](CHANGELOG_CN.md)
 
+## Unreleased
+
+- `status --explain` separates recovery, pending decisions, recording, workspace rules and invitation claims.
+- Optional project-local `reuse` receipts distinguish screened matches, actions and observed outcomes. Tracking starts off.
+- Deep review waits for nonblank human input. New explainable and independent assessments require stronger supporting records. Existing ratings remain readable.
+- `growth report --dual` shows work and learning separately. Default reports retain schema v1.
+
+[Compatibility, permissions and rollback](docs/releases/dual-core-preview.md)
+
 ## 0.1.0-beta.13
 
 - Knowledge search now returns only approved lessons. Obsolete lessons remain available by ID for historical inspection.
