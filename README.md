@@ -2,7 +2,7 @@
 
 English | [简体中文](README_CN.md)
 
-[Website](https://rookcue.com/) · [Releases](https://github.com/sabereey/RookCue/releases) · [Changelog](CHANGELOG.md) · [Release process](docs/releasing.md)
+[Website](https://rookcue.com/) · [Releases](https://github.com/sabereey/RookCue/releases) · [Vision](VISION.md) · [Changelog](CHANGELOG.md) · [Release process](docs/releasing.md)
 
 **Save your progress. Keep what worked.**
 Open the same project in a fresh session or another agent to continue where you stopped. After a tested fix, review what worked with your agent and save human-approved lessons across projects. Codex, Grok, Claude Code, and Antigravity share the same local records.
@@ -15,7 +15,7 @@ or follow the [agent-guided quickstart](QUICKSTART.md) to install once for your 
 For agent installation entry points, see [`llms.txt`](llms.txt).
 For agent integration instructions, see [`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md).
 For a detailed design, architecture, module, feature, and usage walkthrough, see the [project documentation (Chinese)](docs/project-documentation.md).
-For current priorities and future milestones, see the [roadmap (Chinese)](docs/roadmap.md).
+For current priorities and future milestones, see the [roadmap](docs/roadmap_EN.md).
 
 The core and included Codex integration are available under [GPL-3.0-only](LICENSE).
 This is an early source release. For normal use, ask your local agent to install

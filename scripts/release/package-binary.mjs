@@ -13,6 +13,7 @@ const rootFiles = new Set([
   "package.json", "package-lock.json", "tsconfig.json", "vitest.config.ts", ".gitignore",
   "README.md", "README_CN.md", "QUICKSTART.md", "QUICKSTART_CN.md", "llms.txt", "CHANGELOG.md", "CHANGELOG_CN.md", "AGENT_INTEGRATION.md", "LICENSE", "NOTICE",
   "THIRD_PARTY_NOTICES.md", "LICENSE_POLICY.md", ".agents/plugins/marketplace.json", ".claude-plugin/marketplace.json",
+  "VISION.md", "VISION_CN.md", "docs/roadmap.md", "docs/roadmap_EN.md",
   "SECURITY.md", "docs/binary-build.md", "docs/phase-2-beta-upgrade.md",
   "docs/lan-direct-sync.md", "docs/lan-two-mac-acceptance.md",
   "docs/releasing.md", "docs/releasing_CN.md",

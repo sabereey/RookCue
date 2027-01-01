@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-[项目网站](https://rookcue.com/zh/) · [发布版本](https://github.com/sabereey/RookCue/releases) · [更新日志](CHANGELOG_CN.md) · [发布流程](docs/releasing_CN.md)
+[项目网站](https://rookcue.com/zh/) · [发布版本](https://github.com/sabereey/RookCue/releases) · [产品愿景](VISION_CN.md) · [更新日志](CHANGELOG_CN.md) · [发布流程](docs/releasing_CN.md)
 
 **保存任务进度，留下可复用的经验。**
 换个会话或助手，打开同一个项目就能接着上次停下的地方继续；修好一个问题后，和助手复盘并把你批准过的经验留给下一个项目。Codex、Grok、Claude Code 和 Antigravity 共用本机记录与个人经验库。
