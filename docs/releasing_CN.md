@@ -4,14 +4,13 @@
 
 使用短期 `codex/*` 分支和 PR，保持 `main` 通过 CI。CLI、插件和共享技能统一产品版本；
 数据格式版本单独管理。不移动已发布标签、不覆盖发布附件，修复后发布新版本。
-预发布按 beta.9、beta.10 等递增；核心安装、升级、恢复及审批流程有稳定验收证据后发布
-0.1.0。后续补丁版本用于兼容修复，次版本用于兼容功能，稳定 API 或数据契约的破坏性
-变更需要主版本升级和明确迁移方案。
+同一版本系列内递增 beta 序号，新次版本从 beta.1 开始。稳定版发布前需验证安装、升级、恢复及审批流程。
+兼容修复使用补丁版本，兼容功能使用次版本。稳定 API 或数据契约的破坏性变更需要主版本升级和明确迁移方案。
 
 ## 准备
 
 ```sh
-npm run release:version -- 0.1.0-beta.11
+npm run release:version -- 0.2.0-beta.1
 npm run release:check
 npm run typecheck
 npm test -- --maxWorkers=2 --testTimeout=30000
@@ -29,16 +28,16 @@ npm run release:verify-install
 绑定工具下载候选提交的 GitHub 归档，计算摘要并固定运行时地址、提交和校验值。
 验证会拒绝源码、package/锁文件输入或版本不一致。最终发布提交包含绑定清单；运行时
 输入提交在其之前，以避免自引用，同时保留两者的追溯关系。
-安装检查使用临时 HOME、项目及个人目录，验证全新安装、beta.10 升级、数据字节不变、
+安装检查使用临时 HOME、项目及个人目录，验证全新安装、beta.13 升级、数据字节不变、
 已批准经验可读、旧运行时保留，以及通过共享技能路径进行的冲突恢复。
-`release:verify-install` 的可选参数可指定上一版技能提交，当前基线为 beta.10 发布标签指向的提交。
+`release:verify-install` 的可选参数可指定上一版技能提交，当前基线为 beta.13 发布标签指向的提交。
 
 提交绑定清单，审查并合并到 main，等待 CI 和两个原生构建任务通过。
 main 和 `codex/release-*` 推送仅构建验证，不发布。给最终干净提交创建标签：
 
 ```sh
-git tag -a v0.1.0-beta.11 -m "RookCue 0.1.0-beta.11"
-git push origin v0.1.0-beta.11
+git tag -a v0.2.0-beta.1 -m "RookCue 0.2.0-beta.1"
+git push origin v0.2.0-beta.1
 ```
 
 Release 工作流检查标签、版本和源码绑定，使用 Node 24.12.0 在 Linux x64 与 macOS

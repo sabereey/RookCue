@@ -211,7 +211,7 @@ rookcue knowledge digest --project "$PROJECT_ROOT" --personal "$PERSONAL_ROOT"
 - 每次决策都会追加一条不可变回执，记录操作主体、来源、时间戳、决策，以及候选确切内容的 SHA-256 摘要。
 - 当前候选与其最新的人类批准回执匹配之前，`knowledge promote` 都会失败。
 - 已晋升概念保存结构化时间戳（`candidateCreatedAt`、`approvedAt`、`promotedAt`，以及后续的 `updatedAt`／`supersededAt`）和来源信息（`candidateId`、`reviewId`、`taskId`、来源项目、来源摘要、批准回执及证据引用）。
-- 在[开发预览版](docs/releases/dual-core-preview.md#简体中文)中，`explainable` 要求完成来源任务的深度复盘，并提供通过验证的解释或迁移证据。
+- 在[0.2.0-beta.1](docs/releases/0.2.0-beta.1.md#简体中文)中，`explainable` 要求完成来源任务的深度复盘，并提供通过验证的解释或迁移证据。
 - 评估 `independent` 时，在另一项任务开始时用 `--concept` 关联经验，完成后通过 `--rationale` 说明本人的判断与验证结果。旧评级仍可读取。
 - 用 `status --explain` 查看接续动作。项目内的 `reuse` 跟踪默认关闭。用 `growth report --dual` 分开看工作结果和个人练习。
 

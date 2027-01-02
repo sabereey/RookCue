@@ -14,7 +14,7 @@ English · [简体中文](roadmap.md) · [Vision](../VISION.md)
 - **Did the advice arrive in time?** Check whether a lesson fits before a decision and show which suggestion changed an action and what happened next.
 - **What can you do on your own?** Separate the assistant’s results from your explanations, practice and independent use of a lesson.
 
-The [development preview](releases/dual-core-preview.md) describes work in progress. See the [changelog](../CHANGELOG.md) for releases.
+The [release guide](releases/0.2.0-beta.1.md) covers task recovery and review practice. See the [changelog](../CHANGELOG.md) for releases.
 
 ## Share feedback
 
