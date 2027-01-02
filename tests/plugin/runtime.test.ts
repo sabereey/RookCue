@@ -218,20 +218,25 @@ describe("plugin runtime launcher", () => {
     await rm(join(f.bin, "node"));
     await rm(join(f.bin, "npm"));
     await rm(join(f.bin, "curl"));
-    await writeFile(join(f.bin, "curl"), '#!/bin/sh\nexec /bin/sleep 30\n', { mode: 0o755 });
-    const child = spawn("/bin/bash", [join(f.skill, "scripts/rookcue.sh"), "setup", "--approve-install"], { env: f.env, stdio: ["ignore", "pipe", "pipe"] });
+    // mktemp creates the stage before curl starts. Synchronize on the download itself.
+    const marker = join(f.root, "downloading");
+    await writeFile(join(f.bin, "curl"), '#!/bin/sh\necho "$$" > "$DOWNLOAD_MARKER"\nexec /bin/sleep 30\n', { mode: 0o755 });
+    const child = spawn("/bin/bash", [join(f.skill, "scripts/rookcue.sh"), "setup", "--approve-install"],
+      { env: { ...f.env, DOWNLOAD_MARKER: marker }, stdio: ["ignore", "pipe", "pipe"] });
     const ended = new Promise(resolve => child.once("exit", resolve));
     try {
-      let staged = false;
+      let downloadPid: number | undefined;
       for (let i = 0; i < 100; i++) {
-        staged = (await readdir(f.home).catch(() => [] as string[])).some(name => name.startsWith("node-stage-"));
-        if (staged) break;
+        downloadPid = Number(await readFile(marker, "utf8").catch(() => "")) || undefined;
+        if (downloadPid) break;
         await new Promise(resolve => setTimeout(resolve, 20));
       }
-      expect(staged).toBe(true);
+      expect(downloadPid).toBeDefined();
+      expect(await readdir(f.home)).toContain("node-install.lock");
       child.kill("SIGTERM");
-      await ended;
+      expect(await ended).toBe(143);
       expect(await readdir(f.home)).toEqual([]);
+      expect(() => process.kill(downloadPid!, 0)).toThrow();
     } finally { if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL"); }
   }, 15000);
 

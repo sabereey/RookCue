@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-[项目网站](https://rookcue.com/zh/) · [发布版本](https://github.com/sabereey/RookCue/releases) · [更新日志](CHANGELOG_CN.md) · [发布流程](docs/releasing_CN.md)
+[项目网站](https://rookcue.com/zh/) · [发布版本](https://github.com/sabereey/RookCue/releases) · [产品愿景](VISION_CN.md) · [更新日志](CHANGELOG_CN.md) · [发布流程](docs/releasing_CN.md)
 
 **保存任务进度，留下可复用的经验。**
 换个会话或助手，打开同一个项目就能接着上次停下的地方继续；修好一个问题后，和助手复盘并把你批准过的经验留给下一个项目。Codex、Grok、Claude Code 和 Antigravity 共用本机记录与个人经验库。
@@ -211,8 +211,9 @@ rookcue knowledge digest --project "$PROJECT_ROOT" --personal "$PERSONAL_ROOT"
 - 每次决策都会追加一条不可变回执，记录操作主体、来源、时间戳、决策，以及候选确切内容的 SHA-256 摘要。
 - 当前候选与其最新的人类批准回执匹配之前，`knowledge promote` 都会失败。
 - 已晋升概念保存结构化时间戳（`candidateCreatedAt`、`approvedAt`、`promotedAt`，以及后续的 `updatedAt`／`supersededAt`）和来源信息（`candidateId`、`reviewId`、`taskId`、来源项目、来源摘要、批准回执及证据引用）。
-- `capability update --level explainable` 要求提供通过验证的 `explanation` 或 `transfer` 证据。
-- 依托项目的证据 ID 会在持久化前解析；独立能力证据必须指向一个真实、已完成、且不同于原始任务的任务。
+- 在[0.2.0-beta.1](docs/releases/0.2.0-beta.1.md#简体中文)中，`explainable` 要求完成来源任务的深度复盘，并提供通过验证的解释或迁移证据。
+- 评估 `independent` 时，在另一项任务开始时用 `--concept` 关联经验，完成后通过 `--rationale` 说明本人的判断与验证结果。旧评级仍可读取。
+- 用 `status --explain` 查看接续动作。项目内的 `reuse` 跟踪默认关闭。用 `growth report --dual` 分开看工作结果和个人练习。
 
 持久化 ID 只能包含字母、数字、点、下划线和连字符，必须以字母或数字开头，长度不超过 160 个字符。仓储层还会验证生成的每个子路径都位于其所属资产根目录内。
 

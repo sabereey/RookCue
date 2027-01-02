@@ -4,6 +4,17 @@ import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { ProjectRepository, ProjectService, resolvePaths } from "../../src/index.js";
 
+import { describeNextAction } from "../../src/project/handoff.js";
+import { handoffSchema } from "../../src/domain/schema.js";
+
+it("distinguishes legacy, waiting, paused and blocked recovery", async () => {
+  const { task } = await fixture();
+  expect(describeNextAction(task)).toBe("inspect");
+  expect(describeNextAction(task, handoffSchema.parse(handoff))).toBe("await-user");
+  expect(describeNextAction(task, handoffSchema.parse({ ...handoff, state: "blocked" }))).toBe("blocked");
+  expect(describeNextAction(task, handoffSchema.parse({ ...handoff, state: "paused" }))).toBe("resume");
+});
+
 const roots: string[] = [];
 afterEach(async () => { await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
 

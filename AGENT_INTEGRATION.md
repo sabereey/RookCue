@@ -12,6 +12,19 @@ must still be configured explicitly.
 The agent runs commands and extracts IDs. Users express intent, confirm setup
 when needed, supply review answers, and approve exact knowledge candidates.
 
+## Unreleased features
+
+Probe help before trying new flags. `status --explain` is read-only. A last claim
+cannot tell you whether the person saw or accepted an invitation. Respect pauses,
+pending decisions and disabled recording. Do not install or rewrite workspace rules
+to make a diagnostic succeed.
+
+For optional [reuse tracking](plugins/growth-memory/skills/growth-memory/references/lookup-and-recovery.md#optional-reuse-tracking),
+check task authorization and a separate project opt-in. Read before deciding.
+Use references returned by the CLI and stop on a stale receipt. Keep raw queries,
+private paths and personal lesson text out of project logs. The work column of
+`growth report --dual` counts helped chains. Never infer human learning from them.
+
 ## 1. Intent and authorization
 
 - Recording: an explicit request authorizes that task. If merely inferred, ask once.
@@ -361,7 +374,7 @@ Agents must not run `personal import` without `--dry-run` in this phase.
 
 Only update capability level when there is behavior evidence.
 
-Use `explainable` when the user passed an explanation or transfer exercise:
+Use `explainable` only after the user passed an explanation or transfer exercise in a completed deep review of the source task. Quick approval is insufficient.
 
 ```bash
 rookcue capability update \
@@ -373,7 +386,7 @@ rookcue capability update \
   --json
 ```
 
-Use `independent` only after a distinct completed task proves independent application.
+For `independent`, start a distinct practice task with `task start --concept "$CONCEPT_ID"`. After completion pass the person's own decision and verification result via `--rationale` with the independent task evidence. Never author it for them.
 
 ## 10. Error Handling
 

@@ -1,3 +1,5 @@
+import { summarizeReuse } from "../reuse/service.js";
+import { learningEvidence } from "./capability-history.js";
 import { z } from "zod";
 import { DomainError } from "../domain/errors.js";
 import type { GrowthSnapshot } from "./schema.js";
@@ -130,3 +132,37 @@ function eventDetails(event: GrowthReportEvent): string {
     event.newLevel && `${event.previousLevel ?? "unknown prior level"} → ${event.newLevel} (${event.direction})`, ...(event.warnings ?? [])].filter((value): value is string => Boolean(value)).map(markdown).join("; ");
 }
 function markdown(text: string): string { return text.replace(/\\/g, "\\\\").replace(/[|`*_<>\[\]]/g, "\\$&").replace(/[\r\n]+/g, " "); }
+
+export function buildDualReport(snapshot: GrowthSnapshot, options: GrowthReportOptions, now: Date) {
+  const report = buildGrowthReport(snapshot, options, now);
+  // Quality checks may carry file references. Keep IDs and counts, never path hints.
+  for (const item of report.currentQuality.items) {
+    item.evidence = item.evidence.map(({ path: _path, ...evidence }) => evidence);
+  }
+  const learning = { ...report, practice: learningEvidence(snapshot, report.bounds, now) };
+  const work = summarizeReuse(snapshot, report.bounds, now);
+  const gaps = new Set(report.coverage.gaps.map(g => g.code));
+  if (gaps.has("unavailable-concept-source") || work.originUnknown || learning.practice.unconfirmed)
+    gaps.add("missing-source");
+  if (work.stale) gaps.add("stale-lesson");
+  if (work.unknown) gaps.add("unknown-reuse");
+  if (snapshot.events.some(e => Date.parse(e.at) > now.getTime())) gaps.add("future-event");
+  return { schemaVersion: 2 as const, work, learning, gaps: [...gaps].sort() };
+}
+
+export type DualReport = ReturnType<typeof buildDualReport>;
+
+export function renderDualReport(report: DualReport) {
+  const rows = (totals: Record<string, number>) => Object.entries(totals).map(([name, n]) => "| " + name + " | " + n + " |");
+  return [
+    "# Work and learning", "",
+    "## Work in the selected project", "",
+    "Verified counts distinct helped chains. A recorded association alone cannot establish time saved.", "",
+    "| Stage or limitation | Count |", "| --- | ---: |", ...rows(report.work), "",
+    "## Learning across personal records", "",
+    "Ratings describe assessments at the time. Unconfirmed evidence and missing practice leave mastery unknown.", "",
+    "| Evidence | Count |", "| --- | ---: |", ...rows(report.learning.practice), "",
+    "Evidence gaps — " + (report.gaps.join(", ") || "none detected"), "",
+    renderGrowthReport(report.learning).replace("# Personal growth report", "## Personal growth detail"),
+  ].join("\n");
+}

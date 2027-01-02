@@ -1,3 +1,4 @@
+import { hasReviewContent } from "./templates.js";
 import { z } from "zod";
 
 import { DomainError } from "../domain/errors.js";
@@ -50,7 +51,7 @@ const phaseMarkerPrefix = "__phase__:";
 const invitationEventType = "review-invited";
 const nonLearningEventTypes = new Set([
   "task-started", "task-completed", "task-start-rolled-back", "task-completion-rolled-back",
-  "checkpoint-recorded", "checkpoint-rolled-back", invitationEventType,
+  "checkpoint-recorded", "checkpoint-rolled-back", "lesson-reuse", invitationEventType,
 ]);
 
 export class ReviewService {
@@ -67,38 +68,42 @@ export class ReviewService {
     this.evidenceResolver = new EvidenceResolver(repository);
   }
 
+  async invitationReadiness(taskId: string, request?: { reason: string; eventId: string }) {
+    const recording = await this.repository.readRecording();
+    if (!recording.enabled) return { invited: false, reason: "disabled" } as const;
+
+    const task = await this.requireTask(taskId);
+    if (task.status !== "completed" || !task.completedAt) {
+      return { invited: false, reason: "task-open" } as const;
+    }
+    if (Date.parse(task.completedAt) < Date.parse(recording.enabledSince)) {
+      return { invited: false, reason: "before-opt-in" } as const;
+    }
+    const taskEvents = (await this.repository.readEvents()).filter(event => event.taskId === taskId);
+    const matching = taskEvents.some(event => !nonLearningEventTypes.has(event.type)
+      && (!request || event.id === request.eventId));
+    if (!matching || (request && !request.reason)) return { invited: false, reason: "no-lesson" } as const;
+    const state = await this.repository.readState();
+    if (Object.hasOwn(state.latestReviewByTaskId, taskId)) {
+      return { invited: false, reason: "already-reviewed" } as const;
+    }
+    if (taskEvents.some(event => event.type === invitationEventType)) {
+      return { invited: false, reason: "already-invited" } as const;
+    }
+
+    return { invited: false, reason: "needs-lesson-check" } as const;
+  }
+
   async invite(taskId: string, reason?: string, eventId?: string) {
     // Keep the disabled path read-only. Recheck after taking the writer lock.
     if (!(await this.repository.readRecording()).enabled) {
       return { invited: false, reason: "disabled" } as const;
     }
     return this.repository.withMutationLock(async () => {
-      const recording = await this.repository.readRecording();
-      if (!recording.enabled) return { invited: false, reason: "disabled" } as const;
-
-      const task = await this.requireTask(taskId);
-      if (task.status !== "completed" || !task.completedAt) {
-        return { invited: false, reason: "task-open" } as const;
-      }
-      if (Date.parse(task.completedAt) < Date.parse(recording.enabledSince)) {
-        return { invited: false, reason: "before-opt-in" } as const;
-      }
-      const lesson = reason?.trim();
-      if (!lesson || !eventId) return { invited: false, reason: "no-lesson" } as const;
-      const parsedEventId = restrictedIdSchema.parse(eventId);
-      const events = await this.repository.readEvents();
-      const taskEvents = events.filter(event => event.taskId === taskId);
-      if (!taskEvents.some(event => event.id === parsedEventId && !nonLearningEventTypes.has(event.type))) {
-        return { invited: false, reason: "no-lesson" } as const;
-      }
-      const state = await this.repository.readState();
-      if (Object.hasOwn(state.latestReviewByTaskId, taskId)) {
-        return { invited: false, reason: "already-reviewed" } as const;
-      }
-      if (taskEvents.some(event => event.type === invitationEventType)) {
-        return { invited: false, reason: "already-invited" } as const;
-      }
-
+      const lesson = reason?.trim() ?? "";
+      const parsedEventId = eventId && lesson ? restrictedIdSchema.parse(eventId) : "";
+      const readiness = await this.invitationReadiness(taskId, { reason: lesson, eventId: parsedEventId });
+      if (readiness.reason !== "needs-lesson-check") return readiness;
       const evidence = { kind: "event", id: parsedEventId } as const;
       await this.repository.appendEvent(projectEventSchema.parse({
         id: this.options.id(),
@@ -381,15 +386,14 @@ export class ReviewService {
       )
       ?.index;
 
-    if (lastMarkerIndex === undefined) {
-      return review.entries;
-    }
-
-    return review.entries.slice(lastMarkerIndex + 1);
+    // Ignore blank entries in old sessions as well as new ones. A user can
+    // resume and supply a real answer without losing the original question.
+    return review.entries.slice(lastMarkerIndex === undefined ? 0 : lastMarkerIndex + 1)
+      .filter(hasReviewContent);
   }
 
   private hasHumanResponse(entries: ReviewEntry[]): boolean {
-    return entries.some((entry) => entry.actor === "human" && entry.kind === "response");
+    return entries.some((entry) => entry.actor === "human" && entry.kind === "response" && entry.content.trim().length > 0);
   }
 
   private hasHumanDecision(entries: ReviewEntry[]): boolean {

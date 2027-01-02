@@ -1,11 +1,36 @@
+import { hasReviewContent } from "../review/templates.js";
 import { DomainError } from "./errors.js";
 import type {
   CapabilityEvidence,
+  CapabilityRecord,
   ConceptRecord,
   EvidenceRef,
   ReviewSession,
 } from "./schema.js";
 import { ProjectRepository } from "../storage/project-repository.js";
+
+/** Use the persisted phase delimiters, never a decision or quick confirmation as reconstruction. */
+export function hasDeepLearningEvidence(review: ReviewSession): boolean {
+  if (review.level !== "deep" || review.status !== "completed" || review.phase !== "complete") return false;
+  const phases = ["context", "reconstruct", "challenge", "correct", "transfer"];
+  const groups: ReviewSession["entries"][] = [];
+  for (const entry of review.entries) {
+    if (entry.actor === "system" && entry.kind === "decision" && entry.content.startsWith("__phase__:")) {
+      if (entry.content !== "__phase__:" + phases[groups.length]) return false;
+      groups.push([]);
+    } else if (hasReviewContent(entry)) {
+      groups.at(-1)?.push(entry);
+    }
+  }
+  const [context, reconstruction, challenge, correction, transfer] = groups;
+  const humanResponse = (entry: ReviewSession["entries"][number]) =>
+    entry.actor === "human" && entry.kind === "response";
+  return Boolean(context?.some(e => e.actor === "human" && e.kind === "decision")
+    && reconstruction?.some(humanResponse)
+    && challenge?.some((e, i) => e.actor === "ai" && e.kind === "question" && challenge.slice(i + 1).some(humanResponse))
+    && correction?.some(e => e.actor === "ai" && e.kind === "correction" && e.evidence.length)
+    && transfer?.some(e => e.actor === "human" && e.kind === "transfer-answer"));
+}
 
 export class EvidenceResolver {
   constructor(private readonly repository: ProjectRepository) {}
@@ -16,9 +41,11 @@ export class EvidenceResolver {
     }
   }
 
-  async resolveCapability(
+  async assertLearningEvidence(
+    level: CapabilityRecord["level"],
     concept: ConceptRecord,
     evidence: CapabilityEvidence[],
+    rationale?: string,
   ): Promise<void> {
     for (const item of evidence) {
       if (item.kind === "independent-task") {
@@ -43,6 +70,14 @@ export class EvidenceResolver {
             },
           );
         }
+        if (level === "independent") {
+          if (!task.conceptIds?.includes(concept.id)) {
+            throw new DomainError("APPLICATION_LINK_REQUIRED", "Start an independent practice task with --concept linked to this lesson.");
+          }
+          if (!rationale?.trim()) {
+            throw new DomainError("HUMAN_RATIONALE_REQUIRED", "Provide your own decision and verification result with --rationale.");
+          }
+        }
         continue;
       }
 
@@ -52,6 +87,9 @@ export class EvidenceResolver {
         () => this.repository.readReview(item.reviewId),
       );
       this.assertCompletedReview(review, concept.taskId);
+      if (level === "explainable" && item.passed && !hasDeepLearningEvidence(review)) {
+        throw new DomainError("DEEP_EXPLANATION_REQUIRED", "Complete a deep review with your own reconstruction, answer and transfer example.");
+      }
       const hasRelevantHumanEntry = review.entries.some((entry) =>
         item.kind === "transfer"
           ? entry.actor === "human" && entry.kind === "transfer-answer"

@@ -8,3 +8,7 @@ work/
 
 .DS_Store
 ._*
+
+# Local planning and working notes
+/docs/superpowers/
+/RookCue-Internal/

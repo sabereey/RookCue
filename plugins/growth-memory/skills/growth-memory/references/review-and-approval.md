@@ -38,6 +38,17 @@ architecture-change transferable-learning --json` with the project root when tho
 signals actually occurred. Start with `review start --level deep --signal ...` only
 after the user accepts. The human selects the depth; a score does not authorize it.
 
+First obtain the recommendation and an explicit depth choice. Honor an existing
+choice once. After quick approval, a user may choose a separate deep review
+for the same source task without changing the earlier approval.
+
+Ask “先按你的理解讲讲，哪里出了问题？你为什么选这个修复？” Accept text or
+a transcript the user supplies. Wait without revealing a solution. Never fill
+in their answer. For “好” or “不知道”, offer to pause or stop without inferring
+mastery. Never score a person by keywords, response length or language.
+Ask one boundary question, correct against task evidence and ask for a
+new example including where the approach breaks down.
+
 Follow `context → reconstruct → challenge → correct → transfer → complete`:
 
 1. Record the actual level decision via `review respond --phase context`, then advance.

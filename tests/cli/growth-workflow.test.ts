@@ -14,6 +14,10 @@ it('reads empty two-project shared roots without creating files and enforces rep
     roots.push(root);
     const personal = join(root, 'personal');
     for (const project of [join(root, 'a'), join(root, 'b')]) {
+        const dual = ok(['growth', 'report', '--dual', '--project', project, '--personal', personal]);
+        expect(dual).toMatchObject({ schemaVersion: 2, work: { verified: 0 }, learning: { schemaVersion: 1 } });
+        expect(dual.gaps).toContain("no-source-data");
+        expect(ok(['growth', 'report', '--project', project, '--personal', personal]).schemaVersion).toBe(1);
         for (const command of ['quality', 'due', 'history', 'recommend'])
             ok(['growth', command, '--project', project, '--personal', personal]);
         for (const format of [['--format', 'json'], ['--format=json']]) {
@@ -58,6 +62,10 @@ it('completes human review/promotion, cross-project capture, voluntary feedback 
         for (const phase of ['context', 'reconstruct', 'challenge', 'correct', 'transfer']) {
             if (phase === 'challenge')
                 local(project, ['review', 'question', '--review', review.id, '--template', 'five-whys', '--text', 'Why this fixture?']);
+            if (phase === 'transfer') {
+                const blank = run(['review', 'transfer', '--project', project, '--review', review.id, '--template', 'aar', '--text', '  ', '--json']);
+                expect(JSON.parse(blank.stdout)).toMatchObject({ok:false, error:{code:"TRANSFER_ANSWER_REQUIRED"}});
+            }
             if (phase === 'transfer')
                 local(project, ['review', 'transfer', '--review', review.id, '--template', 'feynman', '--text', 'Explain fixture evidence simply', '--evidence', `task:${task.id}`]);
             else if (phase === 'correct')
@@ -152,6 +160,9 @@ it('preserves persisted v1 bytes on reads and explicitly upgrades once with port
  expect(baseline[0].contentFingerprint).toBeUndefined();
  expect(await readFile(join(personal,'capabilities.json'),'utf8')).toBe(legacy);
  const update=['capability','update','--concept','c','--level','understood','--operation','legacy-upgrade','--rationale','Synthetic human requested assessment','--evidence',JSON.stringify(record.evidence[0])];
+ const quick = run([...update.map(v=>v==='understood'?'explainable':v),'--project',project,'--personal',personal,'--json']);
+ expect(JSON.parse(quick.stdout)).toMatchObject({ok:false,error:{code:'DEEP_EXPLANATION_REQUIRED'}});
+ expect(await readFile(join(personal,'capabilities.json'),'utf8')).toBe(legacy);
  const assessed=cli(update); expect(assessed.level).toBe('understood');
  const bytes=await readFile(join(personal,'capabilities.json'),'utf8');
  expect(JSON.parse(bytes)).toMatchObject({version:2,history:[{kind:'baseline',returnedRecord:record},{kind:'transition',operationId:'legacy-upgrade',input:{rationale:'Synthetic human requested assessment'}}]});

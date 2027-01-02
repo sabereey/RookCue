@@ -432,3 +432,24 @@ describe("review/review-service", () => {
     ).rejects.toMatchObject({ code: "SKIP_REVIEW_NOT_ALLOWED" });
   });
 });
+
+it("resumes an unanswered challenge in a fresh service and ignores whitespace", async () => {
+  const { repository, reviewService, task, projectService, clock, id } = await createFixture();
+  const review = await reviewService.start({ taskId: task.id, level: "deep",
+    recommendation: recommendReview(["ai-heavy"]), selectedBy: "human" });
+  await acceptSelectedLevel(reviewService, review.id, "deep");
+  await reviewService.advance(review.id);
+  const blank = { actor: "human", kind: "response", content: "  ", evidence: [] } as const;
+  await reviewService.addEntry(review.id, { ...blank, evidence: [] });
+  await expect(reviewService.advance(review.id)).rejects.toMatchObject({ code: "RECONSTRUCTION_REQUIRED" });
+  await reviewService.addEntry(review.id, { ...blank, content: "Two writers saw revision four", evidence: [] });
+  await reviewService.advance(review.id);
+  await reviewService.addEntry(review.id, { actor: "ai", kind: "question", content: "When would that fail?", evidence: [] });
+  await reviewService.interrupt(review.id);
+  const fresh = new ReviewService(repository, projectService, { clock, id });
+  expect((await fresh.resume(review.id)).phase).toBe("challenge");
+  await fresh.addEntry(review.id, { ...blank, evidence: [] });
+  await expect(fresh.advance(review.id)).rejects.toMatchObject({ code: "CHALLENGE_ANSWER_REQUIRED" });
+  await fresh.addEntry(review.id, { ...blank, content: "Separate check and write allow intervening edits.", evidence: [] });
+  expect((await fresh.advance(review.id)).phase).toBe("correct");
+});

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 // Only disposable roots are used. Keep the upgrade baseline on the previous release.
-const previous = process.argv[2] ?? "5dd5ab375db7b475e7f571e46796d68338ed6ddf";
+const previous = process.argv[2] ?? "8ee8b7b00431310fa06446ef3de5d044fde8d7c2";
 if (!/^[a-f0-9]{40}$/.test(previous)) throw new Error("Expected full previous commit SHA");
 const repo = process.cwd();
 const skillPath = "plugins/growth-memory/skills/growth-memory";

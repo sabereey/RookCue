@@ -36,6 +36,14 @@ The following CLI demo lets developers inspect the underlying behavior. Plugin u
 The three commands `rookcue`, `gmem`, and `growth-memory` all invoke the same CLI.
 The human answers and approval below are demo fixtures for the temporary roots only. In real work, use the user's actual responses, show the exact candidate principle, boundary, and evidence, and obtain explicit approval of that candidate before recording a human decision.
 
+## Resume work and review a lesson
+
+Open the same project in a new session and ask “Where did we stop? Wait for my confirmation.” An agent can check `status --explain` without creating a task or claiming an invitation.
+
+To trace useful lessons, say “Allow this project to record lesson references.” Project readers can see linked IDs. Tracking starts off and still needs authorization to record the task. Turning it off keeps history. To practice, say “Let me explain first. Hold back the answer.” Pause or skip at any time. Approving a lesson leaves your rating unchanged.
+
+Check local help for support. Ask for `growth report --dual` to see work outcomes and your own practice separately. See the [release notes](docs/releases/0.2.0-beta.1.md).
+
 ## 1. Install
 
 Run from the project root:

@@ -2,7 +2,7 @@
 
 English | [简体中文](README_CN.md)
 
-[Website](https://rookcue.com/) · [Releases](https://github.com/sabereey/RookCue/releases) · [Changelog](CHANGELOG.md) · [Release process](docs/releasing.md)
+[Website](https://rookcue.com/) · [Releases](https://github.com/sabereey/RookCue/releases) · [Vision](VISION.md) · [Changelog](CHANGELOG.md) · [Release process](docs/releasing.md)
 
 **Save your progress. Keep what worked.**
 Open the same project in a fresh session or another agent to continue where you stopped. After a tested fix, review what worked with your agent and save human-approved lessons across projects. Codex, Grok, Claude Code, and Antigravity share the same local records.
@@ -15,7 +15,7 @@ or follow the [agent-guided quickstart](QUICKSTART.md) to install once for your 
 For agent installation entry points, see [`llms.txt`](llms.txt).
 For agent integration instructions, see [`AGENT_INTEGRATION.md`](AGENT_INTEGRATION.md).
 For a detailed design, architecture, module, feature, and usage walkthrough, see the [project documentation (Chinese)](docs/project-documentation.md).
-For current priorities and future milestones, see the [roadmap (Chinese)](docs/roadmap.md).
+For current priorities and future milestones, see the [roadmap](docs/roadmap_EN.md).
 
 The core and included Codex integration are available under [GPL-3.0-only](LICENSE).
 This is an early source release. For normal use, ask your local agent to install
@@ -248,8 +248,9 @@ The CLI never manufactures a context decision: record the human `context` respon
 - Each decision appends an immutable receipt containing the actor, source, timestamp, decision, and SHA-256 digest of the exact candidate content.
 - `knowledge promote` fails until the current candidate matches its latest human approval receipt.
 - Promoted concepts store structured timestamps (`candidateCreatedAt`, `approvedAt`, `promotedAt`, and later `updatedAt`/`supersededAt`) plus provenance (`candidateId`, `reviewId`, `taskId`, source project, source summary, approval receipt, and evidence refs).
-- `capability update --level explainable` requires passing `explanation` or `transfer` evidence.
-- Project-backed evidence IDs are resolved before persistence; independent capability evidence must name a real completed task distinct from the originating task.
+- In the [0.2.0-beta.1](docs/releases/0.2.0-beta.1.md), `explainable` requires passed explanation or transfer evidence from a completed deep review of the source task.
+- For `independent`, start a separate task with `--concept`, finish it and supply your own decision and verification result via `--rationale`. Historical ratings remain readable.
+- Check `status --explain` for the next action. Optional project-local `reuse` tracking starts off. Use `growth report --dual` to separate work outcomes from personal practice.
 
 Persisted IDs may contain only letters, numbers, dot, underscore, and hyphen, must start with a letter or number, and are limited to 160 characters. Repositories also verify every generated child path remains inside its owning asset root.
 

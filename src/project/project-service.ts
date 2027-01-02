@@ -162,6 +162,9 @@ export class ProjectService {
   }
 
   private async recordEventUnlocked(input: RecordEventInput): Promise<ProjectEvent> {
+    if (input.type === "lesson-reuse" || input.type === "review-invited") {
+      throw new DomainError("RESERVED_EVENT_TYPE", "This event requires its dedicated command.");
+    }
     if (input.taskId) {
       await this.requireTask(input.taskId);
     }

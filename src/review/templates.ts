@@ -119,3 +119,12 @@ export function renderTransferAnswer(
       ].join("\n");
   }
 }
+
+/** Stored templates can contain only boilerplate when an older client sent whitespace. */
+export function hasReviewContent(entry: { content: string; kind: string; templateId?: ReviewTemplateId | undefined }): boolean {
+  if (!entry.content.trim()) return false;
+  if (entry.kind !== "transfer-answer") return true;
+  const normalized = entry.content.replace(/\s+/g, " ").trim();
+  return !reviewTemplateIdSchema.options.some(id =>
+    normalized === renderTransferAnswer(id, "").replace(/\s+/g, " ").trim());
+}

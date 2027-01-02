@@ -2,7 +2,7 @@ import type { Command } from 'commander';
 import { z } from 'zod';
 import { reviewSignalSchema, taskTypeSchema, type EvidenceRef } from '../domain/schema.js';
 import type { GrowthService } from './service.js';
-import { renderGrowthReport } from './report.js';
+import { renderDualReport, renderGrowthReport } from './report.js';
 type CommonOptions = {
     project: string;
     personal?: string;
@@ -72,7 +72,8 @@ export function registerGrowthCommands(program: Command, h: Helpers): void {
             h.respondSuccess(Boolean(o.json), await service(o).record({ kind, conceptId: o.concept, revision: o.revision, operationId: o.operation, actor, source: o.source, ...(result ? { result } : {}), ...(o.until ? { until: o.until } : {}), evidence: h.parseEvidenceTokens(o.evidence) }));
         });
     }
-    command('report').option('--period <period>', 'week|month').option('--from <ISO>', 'inclusive UTC start').option('--to <ISO>', 'exclusive UTC end').option('--format <format>', 'markdown|json').action(async (o: CommonOptions & {
+    command('report').option('--dual', 'separate work reuse from personal learning').option('--period <period>', 'week|month').option('--from <ISO>', 'inclusive UTC start').option('--to <ISO>', 'exclusive UTC end').option('--format <format>', 'markdown|json').action(async (o: CommonOptions & {
+        dual?: boolean;
         period?: string;
         from?: string;
         to?: string;
@@ -82,7 +83,12 @@ export function registerGrowthCommands(program: Command, h: Helpers): void {
         if (format === 'markdown' && o.json)
             throw h.inputError('Explicit markdown format conflicts with --json');
         const period = o.period === undefined ? undefined : h.parseWithSchema(z.enum(['week', 'month']), o.period, 'INVALID_INPUT', 'Invalid period');
-        const report = await service(o).report({ ...(period ? { period } : {}), ...(o.from ? { from: o.from } : {}), ...(o.to ? { to: o.to } : {}) });
+        const options = { ...(period ? { period } : {}), ...(o.from ? { from: o.from } : {}), ...(o.to ? { to: o.to } : {}) };
+        if (o.dual) {
+            const dual = await service(o).dualReport(options);
+            return h.respondText(Boolean(o.json) || format === 'json', dual, renderDualReport(dual));
+        }
+        const report = await service(o).report(options);
         h.respondText(Boolean(o.json) || format === 'json', report, renderGrowthReport(report));
     });
 }

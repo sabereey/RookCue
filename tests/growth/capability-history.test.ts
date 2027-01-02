@@ -6,6 +6,9 @@ import { capabilityRecordSchema, capabilityStateSchema, type CapabilityEvidence,
 import { KnowledgeService } from "../../src/personal/knowledge-service.js";
 import { PersonalRepository } from "../../src/storage/personal-repository.js";
 import { GrowthRepository } from "../../src/growth/repository.js";
+import { buildDualReport } from "../../src/growth/report.js";
+import { hasDeepLearningEvidence } from "../../src/domain/evidence-resolver.js";
+import { renderTransferAnswer } from "../../src/review/templates.js";
 import { capabilityHistory } from "../../src/growth/capability-history.js";
 import { cleanupFixtures, fixture, review, task } from "./fixtures.js";
 
@@ -17,10 +20,23 @@ async function setup(makePersonal?: (f: Awaited<ReturnType<typeof fixture>>) => 
   const f = await fixture();
   const personal = makePersonal?.(f) ?? f.personal;
   await f.project.saveTask(task());
-  await f.project.saveReview({ ...review(), entries: [
-    { id: "entry-1", actor: "human", kind: "response", content: "A synthetic explanation", at, evidence: [] },
-    { id: "entry-2", actor: "human", kind: "transfer-answer", content: "A synthetic transfer", at, evidence: [] },
-  ] });
+  const entries: ReturnType<typeof review>["entries"] = [];
+  function add(actor: "human" | "ai" | "system", kind: typeof entries[number]["kind"], content: string) {
+    entries.push({ id: "entry-" + entries.length, actor, kind, content, at,
+      evidence: kind === "correction" ? [{kind:"task", id:"task-1"}] : [] });
+  }
+  add("system", "decision", "__phase__:context");
+  add("human", "decision", "Deep");
+  add("system", "decision", "__phase__:reconstruct");
+  add("human", "response", "A synthetic explanation");
+  add("system", "decision", "__phase__:challenge");
+  add("ai", "question", "How do you verify it?");
+  add("human", "response", "Read the original evidence.");
+  add("system", "decision", "__phase__:correct");
+  add("ai", "correction", "Check the source task too.");
+  add("system", "decision", "__phase__:transfer");
+  add("human", "transfer-answer", "A synthetic transfer");
+  await f.project.saveReview({ ...review(), level: "deep", entries });
   const concept: ConceptRecord = { id: conceptId, reviewId: "review-1", taskId: "task-1", ordinal: 1, principle: "Preserve proof", boundary: "Within reviewed tasks", evidence: [{ kind: "task", id: "task-1" }], status: "approved", confidence: .8, reviewedAt: at, history: [] };
   await personal.saveConcept(concept);
   let generated = 0;
@@ -201,4 +217,43 @@ describe("atomic capability history", () => {
     await expect(f.service.updateCapability(f.concept.id, { level: "seen", evidence: a })).rejects.toMatchObject({ code: "UNSAFE_PATH" });
     expect(JSON.parse(await readFile(outside, "utf8"))).toEqual(legacy());
   });
+});
+
+it("excludes template scaffolding and cannot confirm an assessment without its source task", async () => {
+  const f = await setup();
+  await f.service.updateCapability(f.concept.id, { level: "explainable", evidence: b });
+  const snapshot = await f.growth.readSnapshot();
+  snapshot.concepts[0]!.provenance = { sourceProject: snapshot.projectRoot, sourceSummary: "synthetic",
+    taskId: "task-1", reviewId: "review-1", candidateId: "candidate", evidenceRefs: [] };
+  const source = snapshot.reviews[0]!;
+  source.completedAt = at;
+  const report = () => buildDualReport(snapshot, {}, new Date("2026-10-29T00:00:00Z"));
+  expect(report().learning.practice.transfers).toBe(1);
+  snapshot.tasks = [];
+  expect(report().learning.practice).toMatchObject({ transfers: 0, unconfirmed: 1 });
+  expect(report().gaps).toContain("missing-source");
+});
+
+it("does not credit a historical blank answer rendered inside an otherwise complete template", async () => {
+  const f = await setup();
+  const source = (await f.growth.readSnapshot()).reviews[0]!;
+  for (const templateId of ["aar", "feynman", "five-whys", "kpt"] as const) {
+    Object.assign(source.entries.at(-1)!, { templateId, content: renderTransferAnswer(templateId, " \n  ") });
+    expect(hasDeepLearningEvidence(source)).toBe(false);
+  }
+});
+
+it("keeps a repeated assessment in history without re-counting the same review in another week", async () => {
+  const f = await setup();
+  await f.service.updateCapability(f.concept.id, { level: "explainable", evidence: b });
+  f.setTime("2026-11-04T09:00:00Z");
+  await f.service.updateCapability(f.concept.id, { level: "understood", evidence: a });
+  await f.service.updateCapability(f.concept.id, { level: "explainable", evidence: b });
+  const snapshot = await f.growth.readSnapshot();
+  snapshot.concepts[0]!.provenance = { sourceProject: snapshot.projectRoot, sourceSummary: "synthetic",
+    taskId: "task-1", reviewId: "review-1", candidateId: "candidate", evidenceRefs: [] };
+  snapshot.reviews[0]!.completedAt = at;
+  const dual = buildDualReport(snapshot, {}, new Date("2026-11-05T00:00:00Z"));
+  expect(dual.learning.counts.capabilityTransitions).toBe(2);
+  expect(dual.learning.practice.transfers).toBe(0);
 });

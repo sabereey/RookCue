@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 
+import { registerReuseCommands } from "./reuse/cli.js";
+import { ReuseService } from "./reuse/service.js";
 import { randomUUID } from "node:crypto";
 import { access, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { Command, CommanderError } from "commander";
 import { z } from "zod";
@@ -57,7 +59,7 @@ import {
   type PersonalVerifyResult,
 } from "./personal/personal-asset-service.js";
 import { ProjectService } from "./project/project-service.js";
-import { readCheckpointHandoff } from "./project/handoff.js";
+import { describeNextAction, inspectWorkspaceRule, readCheckpointHandoff } from "./project/handoff.js";
 import { recommendReview } from "./review/recommendation.js";
 import {
   renderChallengeQuestion,
@@ -133,6 +135,7 @@ function createServices(projectRoot: string, personalRoot?: string) {
   const cloudService = new CloudService(personalRepository, { clock });
 
   return {
+    reuseService: new ReuseService(projectRepository, personalRepository, { clock, id }),
     growthService: new GrowthService(projectRepository, personalRepository, { clock, id }),
     cloudService,
     knowledgeService,
@@ -928,7 +931,8 @@ async function main(argv = process.argv): Promise<void> {
 
   addJsonOption(addPersonalOption(addProjectOption(program.command("status"))))
     .description("show project and personal growth-memory status")
-    .action(async (options: CommonOptions) => {
+    .option("--explain", "explain recovery, recording and invitation readiness without writing")
+    .action(async (options: CommonOptions & { explain?: boolean }) => {
       const services = createServices(options.project, options.personal);
       const state = await services.projectRepository.readState();
       const concepts = await services.personalRepository.listConcepts();
@@ -965,9 +969,35 @@ async function main(argv = process.argv): Promise<void> {
         },
       };
 
-      respondText(Boolean(options.json), status, renderStatus(status));
+      if (!options.explain) return respondText(Boolean(options.json), status, renderStatus(status));
+      const task = activeTask ?? (await services.projectRepository.listTasks())
+        .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+      const claim = (await services.projectRepository.readEvents()).reverse().find(event => event.type === "review-invited");
+      const explanation = {
+        taskId: task?.id ?? null,
+        lifecycle: task?.status ?? "none",
+        nextAction: describeNextAction(task, status.handoff ?? undefined),
+        recording: (await services.projectRepository.readRecording()).enabled,
+        invitation: task ? (await services.reviewService.invitationReadiness(task.id)).reason : "no-task",
+        lastClaimTaskId: claim?.taskId ?? null,
+        rule: await inspectWorkspaceRule(dirname(services.paths.project.base)),
+        activation: "unknown",
+      };
+      respondText(Boolean(options.json), { ...status, explanation }, [
+        renderStatus(status),
+        "- Lifecycle: " + explanation.lifecycle,
+        "- Next action: " + explanation.nextAction + " (respect explicit pauses)",
+        ...(status.handoff?.requiredTools ?? []).map(t => "- Required tool: " + t),
+        ...(status.handoff?.artifacts ?? []).map(a => "- Artifact: " + a),
+        ...(status.handoff?.constraints ?? []).map(c => "- Constraint: " + c),
+        "- Project recording: " + (explanation.recording ? "enabled" : "disabled"),
+        "- Invitation: " + explanation.invitation,
+        "- Last claim (display and acceptance unknown): " + (explanation.lastClaimTaskId ?? "none"),
+        "- Antigravity rule: " + explanation.rule + " (activation unknown)",
+      ].join("\n"));
     });
 
+  registerReuseCommands(program, { createServices, addJsonOption, addProjectOption, addPersonalOption, respondSuccess, parseJsonValue, parseWithSchema });
   registerGrowthCommands(program, { createServices, addJsonOption, addProjectOption, addPersonalOption, respondSuccess, respondText, parseWithSchema, parseEvidenceTokens, inputError: (message) => new CliInputError("INVALID_INPUT", message) });
   registerPeerCommands(program, { createServices, addJsonOption, addProjectOption, addPersonalOption, respondSuccess });
 
@@ -1622,6 +1652,9 @@ async function main(argv = process.argv): Promise<void> {
         const services = createServices(options.project, options.personal);
         const current = await services.projectRepository.readReview(options.review);
         assertPhase(current.phase, "transfer", options.review);
+        if (!options.text.trim()) {
+          throw new DomainError("TRANSFER_ANSWER_REQUIRED", "Wait for the person's own transfer answer.");
+        }
         const template = options.template
           ? parseWithSchema(
               reviewTemplateIdSchema,
@@ -1902,9 +1935,9 @@ async function main(argv = process.argv): Promise<void> {
   const capability = program.command("capability").description("capability commands");
 
   addJsonOption(addPersonalOption(addProjectOption(capability.command("update"))))
-    .description("update capability evidence for a concept")
+    .description("assess a lesson: explainable requires a deep review, independent requires a separate completed task started with --concept")
     .option("--operation <id>", "stable retry identity")
-    .option("--rationale <text>", "human rationale")
+    .option("--rationale <text>", "your own decision and verification result (required for independent)")
     .requiredOption("--concept <id>", "concept id")
     .requiredOption("--level <level>", "seen|understood|explainable|independent")
     .requiredOption("--evidence <json...>", "capability evidence JSON")

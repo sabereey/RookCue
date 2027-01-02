@@ -1,6 +1,6 @@
 {
   "name": "personal-growth-memory",
-  "version": "0.1.0-beta.13",
+  "version": "0.2.0-beta.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -60,6 +60,10 @@
     "tsconfig.json",
     "README.md",
     "README_CN.md",
+    "VISION.md",
+    "VISION_CN.md",
+    "docs/roadmap.md",
+    "docs/roadmap_EN.md",
     "QUICKSTART.md",
     "QUICKSTART_CN.md",
     "llms.txt",

@@ -1,6 +1,10 @@
 import { readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { conceptRecordSchema, projectEventSchema } from "../../src/domain/schema.js";
+import { portableConcept } from "../fixtures/growth-assets.js";
+import { reuseRevision } from "../../src/reuse/service.js";
+import { buildDualReport, renderDualReport } from "../../src/growth/report.js";
 import { GrowthRepository } from "../../src/growth/repository.js";
 import { buildGrowthReport, GrowthService, renderGrowthReport } from "../../src/index.js";
 import type { GrowthSnapshot } from "../../src/growth/schema.js";
@@ -280,4 +284,34 @@ it("reports unknown task completion coverage while retaining review and method f
   expect(report.events.filter((event) => event.kind === "method-used").every((event) => event.at === "2026-10-27T04:00:00.000Z")).toBe(true);
   expect(report.coverage.gaps.filter((gap) => gap.code === "unknown-task-completion").map((gap) => gap.recordIds)).toEqual([["legacy-missing"], ["legacy-null"]]);
   expect(report.coverage.gaps.some((gap) => gap.code === "unknown-task-completion" && gap.recordIds.includes("capture-1"))).toBe(false);
+});
+
+it("joins across UTC boundaries, separates work from learning and redacts paths", () => {
+  const snapshot = empty();
+  const concept = conceptRecordSchema.parse({ ...portableConcept, evidence: [{ kind: "task", id: "task", path: "/private/file" }] });
+  snapshot.concepts.push(concept);
+  snapshot.tasks.push(task("target"));
+  const early = "2026-10-25T23:59:59.000Z", late = "2026-10-26T00:00:00.000Z";
+  const add = (id: string, at: string, type: string, input?: object) => snapshot.events.push(projectEventSchema.parse({
+    id, at, type, taskId: "target", summary: "private observation",
+    ...(input ? { reuse: { version: 1, input: { operationId: id, taskId: "target", conceptId: "c", revision: reuseRevision(concept), ...input } } } : {}),
+  }));
+  add("one", early, "lesson-reuse", { stage: "retrieved" });
+  add("two", early, "design-decision");
+  add("three", early, "lesson-reuse", { stage: "applied", previousId: "one", actionEventId: "two" });
+  add("four", late, "manual-result");
+  add("five", late, "lesson-reuse", { stage: "verified", previousId: "three", resultEventId: "four", outcome: "helped" });
+  const now = new Date("2026-10-28T00:00:00Z");
+  const dual = buildDualReport(snapshot, {}, now);
+  expect(dual.work).toMatchObject({ retrieved: 0, applied: 0, verified: 1, originUnknown: 1 });
+  expect(dual.learning.counts.recalls.recalled).toBe(0);
+  expect(dual.gaps).toContain("missing-source");
+  expect(renderDualReport(dual)).toContain("| verified | 1 |");
+  for (const value of [concept.principle, "private observation", "/private/file", snapshot.projectRoot]) {
+    expect(JSON.stringify(dual)).not.toContain(value);
+    expect(renderDualReport(dual)).not.toContain(value);
+  }
+  expect(buildDualReport(snapshot, { from: early, to: late }, now).work).toMatchObject({ applied: 1, verified: 0 });
+  snapshot.events[3]!.at = "2026-12-31T00:00:00Z";
+  expect(buildDualReport(snapshot, {}, now).work.verified).toBe(0);
 });

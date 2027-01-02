@@ -112,3 +112,20 @@ describe("growth-memory Codex plugin manifest", () => {
     ]);
   });
 });
+
+const skill = (name: string) => readFileSync(join(pluginRoot, "skills/growth-memory", name), "utf8");
+
+it("requires a screened decision-time match, independent opt-in and evidence before completion", () => {
+  const lookup = skill("references/lookup-and-recovery.md");
+  for (const phrase of ["reuse tracking status", "reuse inspect", "reuse record", "actionEventId",
+    "resultEventId", "before task completion", "Never backfill", "missing tool"]) expect(lookup).toContain(phrase);
+  expect(skill("SKILL.md")).toContain("reuse tracking");
+  expect(skill("references/background-recording.md")).toContain("reuse tracking");
+});
+
+it("keeps human reflection optional and separate from the recorded work", () => {
+  expect(skill("references/background-recording.md")).toContain("快速复盘、自己讲一遍、跳过");
+  expect(skill("references/review-and-approval.md")).toContain("先按你的理解讲讲");
+  expect(skill("references/growth.md")).toContain("--rationale");
+  expect(skill("references/growth.md")).not.toContain("0.1.0-beta.9");
+});

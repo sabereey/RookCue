@@ -26,6 +26,7 @@ async function fixture(lan = false) {
     "third_party/node/v24.12.0/LICENSE": license,
     "third_party/node/v24.12.0/provenance.json": JSON.stringify({ version: "24.12.0", sha256: "537308465103a306d0e3eecf42632b4ff1b48aaaec044e9fc10a78c81fd00b34", source: "https://raw.githubusercontent.com/nodejs/node/v24.12.0/LICENSE" }),
     "docs/superpowers/secret.md": "INTERNAL COORDINATOR", "src/.growth-memory/private.json": "PRIVATE MEMORY",
+    "src/reuse/service.ts": "export {};", "src/.growth-memory/reuse-settings.json": "PRIVATE TRACKING",
   };
   if (lan) {
     files["scripts/release/verify-peer-lan.sh"] = "#!/bin/bash\n# Two-Mac fixture\n";
@@ -33,7 +34,7 @@ async function fixture(lan = false) {
   }
   for (const [path, bytes] of Object.entries(files)) await put(root, path, bytes);
   git(root, "init", "-q"); git(root, "add", ".");
-  git(root, "add", "--force", "src/.growth-memory/private.json");
+  git(root, "add", "--force", "src/.growth-memory/private.json", "src/.growth-memory/reuse-settings.json");
   git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture");
   const sourceSHA = git(root, "rev-parse", "HEAD");
   const output = "release/0.1.0-beta.6/darwin-arm64";
@@ -76,6 +77,8 @@ it("assembles inspectable exact-commit source and checksums for every delivered 
   for (const line of lines) { const [hash, file] = line.split("  "); expect(digest(await readFile(join(base, file!)))).toBe(hash); }
   const source = join(base, "source.tar.gz"); const sourceListing = execFileSync("tar", ["-tzf", source], { encoding: "utf8" });
   for (const required of ["package-lock.json", "tsconfig.json", "vitest.config.ts", "src/cli.ts", "tests/cli/workflow.test.ts", "scripts/release/build-binary.mjs", "third_party/node/v24.12.0/LICENSE", "docs/binary-build.md"]) expect(sourceListing).toContain(required);
+  expect(sourceListing).toContain("src/reuse/service.ts");
+  expect(sourceListing).not.toContain("reuse-settings.json");
   expect(sourceListing).not.toMatch(/(?:^|\/)(?:\.git|\.superpowers|\.growth-memory|node_modules)(?:\/|$)|docs\/superpowers|^gmem-[^/]+\/release\//m);
   const sourceOut = join(f.root, "source-out"); await mkdir(sourceOut); execFileSync("tar", ["-xzf", source, "-C", sourceOut]);
   const archivedCli = execFileSync("tar", ["-tzf", source], { encoding: "utf8" }).trim().split("\n").find(p => p.endsWith("src/cli.ts"))!;
